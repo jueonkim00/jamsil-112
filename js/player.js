@@ -23,7 +23,7 @@
   // 화면을 어둡게 했다가 옮기기
   Pl.teleport = function (x, z, yaw, cb, keepVeh, y) { if (Pl.tp) return; Pl.tp = { x, z, yaw, y, cb, t: 0, done: false, keepVeh }; Pl.fadeTo = 1; };
   const canEnter = v => v.ctrl === 'parked' && v.type !== 'police' && !v.sunk && !v.locked && (!v.sale || v.owned);
-  const canJack = v => v.ctrl === 'ai' && !v.sunk && !v.shuttle && v.type !== 'bus' && v.type !== 'police' && Math.abs(v.spd) < 7;
+  const canJack = v => v.ctrl === 'ai' && !v.sunk && !v.shuttle && v.type !== 'police' && Math.abs(v.spd) < 7;
   function vehDist(v, x, z) { let b = 1e9; for (let k = 0; k < v.spec.nC; k++) { V.circ(v, k, _c); const d = Math.hypot(_c[0] - x, _c[1] - z) - v.spec.rad; if (d < b) b = d; } return b; }
   function carjack(v) {   // 정차 중인 NPC 차를 뺏어 탄다: 운전자가 내려 도망가고 경찰에 신고된다
     const T = SG.traffic, i = T && T.cars ? T.cars.indexOf(v) : -1; if (i >= 0) T.cars.splice(i, 1);
@@ -36,7 +36,7 @@
       setTimeout(() => P.removeActor(a), 12000);
     }
     Pl.enter(v);
-    if (SG.police) SG.police.report('carjack', 40);
+    if (SG.hud && SG.hud.toast) SG.hud.toast('차량 탈취', 'bad');   // 수배 가산 없음
   }
   Pl.enter = function (v) {
     if (!v || Pl.veh) return;
