@@ -7,8 +7,8 @@
   let Pl = null, H = null, TR = null, P = null;
   const TH = [10, 30, 55, 85, 120];
   const FINE = [0, 20000, 50000, 100000, 180000, 300000];
-  const MSG = { red: '신호 위반!', speed: '과속!', cam: '찰칵! 과속 단속 카메라', crash: '접촉 사고!', cop: '순찰차를 들이받았습니다!', scare: '보행자 위협 운전!', gun: '총성! 신고가 접수되었습니다', injure: '부상자 발생! 경찰 출동', copshot: '경찰관 피격! 최고 수준 경계', swat: '', severe: '', kill: '살인 사건 신고' };
-  const FOOT = { gun: 1, injure: 1, copshot: 1, severe: 1, kill: 1, swat: 1, red: 0 };
+  const MSG = { red: '신호 위반!', speed: '과속!', cam: '찰칵! 과속 단속 카메라', crash: '접촉 사고!', cop: '순찰차를 들이받았습니다!', scare: '보행자 위협 운전!', gun: '총성! 신고가 접수되었습니다', injure: '부상자 발생! 경찰 출동', copshot: '경찰관 피격! 최고 수준 경계', swat: '', severe: '', kill: '살인 사건 신고', carjack: '차량 강탈 신고!' };
+  const FOOT = { carjack: 1, gun: 1, injure: 1, copshot: 1, severe: 1, kill: 1, swat: 1, red: 0 };
   const sfx = (n, x, z, k) => { if (SG.audio && SG.audio.sfx) SG.audio.sfx(n, x, z, k); };
   const won = v => '₩' + Math.round(v).toLocaleString('ko-KR');
   const msgT = {};

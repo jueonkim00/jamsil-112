@@ -127,7 +127,7 @@
     const s = p.seg,
       sign = !s.oneWay && Math.random() < 0.5 ? -1 : 1,
       dist = SG.clamp((sign > 0 ? p.t : 1 - p.t) * s.len, 7, s.len - 7);
-    const ai = { dist, cruise: 0.72 + Math.random() * 0.24, recover: 0, type: pick(types) };
+    const ai = { dist, cruise: 0.9 + Math.random() * 0.3, recover: 0, type: pick(types) };
     setLeg(ai, s, sign > 0 ? s.a : s.b);
     const o = C.nodes[sign > 0 ? s.a : s.b],
       off = lane(s),

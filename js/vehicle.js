@@ -425,8 +425,9 @@
       const thr = clamp(I.thr, -1, 1); let brk = clamp(I.brk, 0, 1);
       if ((thr > 0 && vf < -1) || (thr < 0 && vf > 1)) brk = Math.max(brk, Math.abs(thr));
       else if (!I.hand) {
-        if (thr > 0) acc = s.accel * thr * Math.pow(clamp(1 - vf / s.maxSpd, 0, 1), 0.7);
-        else if (thr < 0) acc = s.accel * 0.75 * thr * clamp(1 + vf / (s.maxSpd * 0.28), 0, 1);
+        const pm = v.ctrl === 'player' ? 0.75 : 1;   // 플레이어 차량은 최고 속도 3/4
+        if (thr > 0) acc = s.accel * thr * Math.pow(clamp(1 - vf / (s.maxSpd * pm), 0, 1), 0.7);
+        else if (thr < 0) acc = s.accel * 0.75 * thr * clamp(1 + vf / (s.maxSpd * 0.28 * pm), 0, 1);
       }
       v.brakeL = (brk > 0.08 || I.hand) ? 1 : 0;
       const dec = 0.3 + 0.011 * sp + s.brake * brk + (I.hand ? 6.5 : 0) + (v.offroad ? 1.0 + 0.045 * sp : 0);

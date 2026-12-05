@@ -23,7 +23,21 @@
   // 화면을 어둡게 했다가 옮기기
   Pl.teleport = function (x, z, yaw, cb, keepVeh, y) { if (Pl.tp) return; Pl.tp = { x, z, yaw, y, cb, t: 0, done: false, keepVeh }; Pl.fadeTo = 1; };
   const canEnter = v => v.ctrl === 'parked' && v.type !== 'police' && !v.sunk && !v.locked && (!v.sale || v.owned);
+  const canJack = v => v.ctrl === 'ai' && !v.sunk && !v.shuttle && v.type !== 'bus' && v.type !== 'police' && Math.abs(v.spd) < 7;
   function vehDist(v, x, z) { let b = 1e9; for (let k = 0; k < v.spec.nC; k++) { V.circ(v, k, _c); const d = Math.hypot(_c[0] - x, _c[1] - z) - v.spec.rad; if (d < b) b = d; } return b; }
+  function carjack(v) {   // 정차 중인 NPC 차를 뺏어 탄다: 운전자가 내려 도망가고 경찰에 신고된다
+    const T = SG.traffic, i = T && T.cars ? T.cars.indexOf(v) : -1; if (i >= 0) T.cars.splice(i, 1);
+    v.ai = null; v.rider = false;
+    const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = -fz, rz = fx, P = SG.people;
+    if (P && P.addActor) {
+      const a = P.addActor({ x: v.x - rx * (v.spec.wid / 2 + 0.6), z: v.z - rz * (v.spec.wid / 2 + 0.6), y: v.y, spd: 4.2, pose: 3 });
+      if (SG.hud && SG.hud.bubble) SG.hud.bubble(a.x, a.y + 2, a.z, '내 차야! 도둑이야!', 2.6);
+      const gx = a.x - rx * 16 + fx * 6, gz = a.z - rz * 16 + fz * 6; P.walkTo(a, gx, gz, () => P.removeActor(a), 4.6);
+      setTimeout(() => P.removeActor(a), 12000);
+    }
+    Pl.enter(v);
+    if (SG.police) SG.police.report('carjack', 40);
+  }
   Pl.enter = function (v) {
     if (!v || Pl.veh) return;
     if(v.shuttle)Pl.camMode=0;
@@ -204,9 +218,9 @@
     // 탈 수 있는 차 찾기 / 승하차
     if (!Pl.veh) {
       let best = null, bd = 2.4;
-      for (const v of V.list) { if (Math.abs(v.x - Pl.x) > 9 || Math.abs(v.z - Pl.z) > 9 || Math.abs(v.y - Pl.y) > 2.2 || !canEnter(v)) continue; const d = vehDist(v, Pl.x, Pl.z); if (d < bd) { bd = d; best = v; } }
+      for (const v of V.list) { if (Math.abs(v.x - Pl.x) > 9 || Math.abs(v.z - Pl.z) > 9 || Math.abs(v.y - Pl.y) > 2.2 || !(canEnter(v) || canJack(v))) continue; const d = vehDist(v, Pl.x, Pl.z); if (d < bd) { bd = d; best = v; } }
       Pl.near = best;
-      if (best && I.hit('KeyF') && !Pl.frozen) Pl.enter(best);
+      if (best && I.hit('KeyF') && !Pl.frozen) { if (best.ctrl === 'ai') carjack(best); else Pl.enter(best); }
       if (Pl.ground && !C.isWater(Pl.x, Pl.z) && SG.app.t - Pl.safeT > 1) { Pl.safeT = SG.app.t; Pl.safe = { x: Pl.x, z: Pl.z, y: Pl.y, yaw: Pl.yaw }; }
     } else { Pl.near = null; if (I.hit('KeyF') && !Pl.frozen) Pl.exit(false); }
     if (I.hit('KeyC')) {

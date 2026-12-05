@@ -313,7 +313,7 @@
     return min;
   };
   const bridgeEnd = new Set(),
-    speeds = { trunk: 80, primary: 50, secondary: 50, tertiary: 30 };
+    speeds = { trunk: 80, primary: 80, secondary: 80, tertiary: 80 };
   const pointKey = (p) => p[0] + ',' + p[1];
   // 이 여섯 개의 원본 OSM way는 남산 1·2·3호 양방향 터널이다.
   // 두 갱구 사이의 도로 높이는 폴리라인을 따라 이동한 거리에 비례한다.
@@ -728,7 +728,7 @@
           road,
           hw,
           name: road.n || '서울 도로',
-          limit: speeds[road.t] || 30,
+          limit: speeds[road.t] || 80,
           h0: C.roadY(road, i - 1),
           h1: C.roadY(road, i),
         };
