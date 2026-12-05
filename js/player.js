@@ -267,7 +267,7 @@
   };
   Pl.draw = function () {
     if (SG.postcards.active || SG.banpo.performing || SG.missions.job?.type==='hotteok') return;
-    if (SG.gateWalk.view || Pl.veh || (Pl.cableRide && Pl.cableRide.stage!=='wait') || SG.app.state !== 'play') return;
+    if (SG.gateWalk.view || Pl.veh || (SG.combat && SG.combat.aimK > 0.85) || (Pl.cableRide && Pl.cableRide.stage!=='wait') || SG.app.state !== 'play') return;
     const pose = SG.combat && SG.combat.armed ? 10 : Pl.carry === 'basket' ? 5 : Pl.carry==='film' ? 6 : Pl.carry==='print' ? 7 : Pl.carry ? 4 : 0;
     SG.people.figure(Pl.x, Pl.y, Pl.z, Pl.yaw, Pl.ph, Pl.amp, pose, Pl.cs, Pl.cp, Pl.ch, 1.0, Pl.spd > 4.5 ? 0.12 : 0);
   };

@@ -110,11 +110,13 @@
     }
   }
 
-  Cb.camAdjust = function (c) {
+  Cb.camAdjust = function (c) {   // 조준하면 눈높이 1인칭으로 부드럽게 전환 (몸과 총이 따로 놀지 않게 몸은 숨긴다)
     const k = Cb.aimK; if (k < 0.01 || Pl.veh) return;
-    const rx = -Math.cos(Pl.camYaw), rz = Math.sin(Pl.camYaw), s = 0.95 * k;
-    c.x += (c.tx - c.x) * 0.45 * k + rx * s; c.z += (c.tz - c.z) * 0.45 * k + rz * s; c.y += (c.ty - c.y) * 0.3 * k;
-    c.tx += rx * s * 1.0; c.tz += rz * s * 1.0; c.fov = c.fov - 14 * k;
+    const cp = Math.cos(Pl.camPitch), sp = Math.sin(Pl.camPitch), fx = Math.sin(Pl.camYaw) * cp, fy = -sp, fz = Math.cos(Pl.camYaw) * cp, e = k * k * (3 - 2 * k);
+    const ex = Pl.x + fx * 0.18, ey = Pl.y + 1.62 + fy * 0.18, ez = Pl.z + fz * 0.18;
+    c.x += (ex - c.x) * e; c.y += (ey - c.y) * e; c.z += (ez - c.z) * e;
+    c.tx += (ex + fx * 10 - c.tx) * e; c.ty += (ey + fy * 10 - c.ty) * e; c.tz += (ez + fz * 10 - c.tz) * e;
+    c.fov = c.fov - 12 * k;
   };
 
   // ---------- 보행자 소동 ----------
@@ -516,14 +518,14 @@
     }
     // 플레이어 총
     const vm = Cb.armed && !Pl.veh && !Pl.tp && !Cb.screen;
-    if (vm && Cb.aimK < 0.5) {   // 뻗은 오른손 끝에 쥔 권총
+    if (vm && Cb.aimK < 0.85) {   // 뻗은 오른손 끝에 쥔 권총
       const cy = Math.cos(Pl.yaw), sy2 = Math.sin(Pl.yaw), kb = Cb.kick * 0.06;
       G.draw(Cb.mGun, Pl.x + cy * 0.245 + sy2 * (0.55 - kb), Pl.y + 1.36, Pl.z - sy2 * 0.245 + cy * (0.55 - kb), Pl.yaw, 0.05 * Cb.kick, 0, 1.8, 1.8, 1.8, 1, 1, 1, 1);
     }
     if (vm && Cb.aimK > 0.3) {   // 조준하면 화면에 큼직한 1인칭 총이 보인다
       let fx = cam.tx - cam.x, fy = cam.ty - cam.y, fz = cam.tz - cam.z; const fl = hyp(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
       const rx = -fz, rz = fx, rl = hyp(rx, rz) || 1, r0 = rx / rl, r1 = rz / rl, ux = -fx * fy / rl, uy = rl, uz = -fz * fy / rl, k = Cb.aimK, kk = Cb.kick, rl2 = Cb.reload > 0 ? 0.12 : 0;
-      const d = 0.55 - 0.06 * kk, sx = 0.06 * k * VM_SIDE, sy = -0.1 - 0.025 * kk - rl2;
+      const d = 0.55 - 0.06 * kk, sx = 0.13 * k * VM_SIDE, sy = -0.13 - 0.025 * kk - rl2;
       const x = cam.x + fx * d + r0 * sx + ux * sy, y = cam.y + fy * d + uy * sy, z = cam.z + fz * d + r1 * sx + uz * sy;
       const yaw = Math.atan2(fx, fz) + 0.02 * k, pitch = VM_PITCH * Math.asin(fy) + 0.09 * kk;
       G.draw(Cb.mView, x, y, z, yaw, pitch, 0, 0.85, 0.85, 0.85, 1, 1, 1, 1);
