@@ -210,7 +210,11 @@
     if (SG.app.state !== 'play' || !Pl || !M) return;
     const t = SG.app.t, modal = H && H.modal();
     // 상단 표시
-    if (Ec.el) { Ec.el.style.display = ''; Ec.el.innerHTML = '은행 ' + won(Ec.bank) + '<br>범죄 프로필 · ' + Ec.rank() + (Cb && Cb.priors ? ' · 전과 ' + Cb.priors + '범' : ''); }
+    if (Ec.el) {
+      let nr = null, nd = 1e9; for (const a of Ec.atms) { const d = hyp(a.x - Pl.x, a.z - Pl.z); if (d < nd) { nd = d; nr = a; } }
+      let at = ''; if (nr) { const cam = G.cam, dx = nr.x - Pl.x, dz = nr.z - Pl.z, fx = cam.tx - cam.x, fz = cam.tz - cam.z, ang = Math.atan2(dx * fz - dz * fx, dx * fx + dz * fz), ar = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8]; at = '<br>가까운 ATM ' + (nd < 12 ? '· 바로 앞' : ar + ' ' + Math.round(nd) + 'm'); }
+      Ec.el.style.display = ''; Ec.el.innerHTML = '은행 ' + won(Ec.bank) + at + '<br>범죄 프로필 · ' + Ec.rank() + (Cb && Cb.priors ? ' · 전과 ' + Cb.priors + '범' : '');
+    }
     // 경찰 기억 갱신 (경찰이 보고 있을 때의 차량·옷을 기억한다)
     if (Po.level > 0) {
       if (Po.seen || !Ec.mark) Ec.mark = { veh: Pl.veh || null, cs: Pl.cs, cp: Pl.cp };
@@ -271,7 +275,7 @@
     const cam = G.cam, t = SG.app.t, b = 0.25 + 0.1 * Math.sin(t * 4);
     const zones = [[Ec.garage, 255, 90, 90], [Ec.fence, 255, 214, 90]];
     for (const [s, r, g, bl] of zones) if (s && s.zone && hyp(s.zone.x - cam.x, s.zone.z - cam.z) < 160) G.glow(s.zone.x, C.groundY(s.zone.x, s.zone.z) + 0.4, s.zone.z, 3.2 + b, r, g, bl, 2);
-    for (const a of Ec.atms) if (hyp(a.x - cam.x, a.z - cam.z) < 110) G.glow(a.x, a.y + 1.6, a.z, 1.4 + b, 90, 255, 170, 2);
+    for (const a of Ec.atms) if (hyp(a.x - cam.x, a.z - cam.z) < 260) G.glow(a.x, a.y + 2.2, a.z, 2.6 + b * 2, 90, 255, 170, 2);
     for (const s of Ec.stores) if (hyp(s.cx - cam.x, s.cz - cam.z) < 130) { const p = wp(s, 0, 1.6); G.glow(p[0], s.y + 1.3, p[1], 1.6 + b, 255, 140, 90, 2); }
   };
 })();
