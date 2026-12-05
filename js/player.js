@@ -36,7 +36,7 @@
       setTimeout(() => P.removeActor(a), 12000);
     }
     Pl.enter(v);
-    if (SG.hud && SG.hud.toast) SG.hud.toast('차량 탈취', 'bad');   // 수배 가산 없음
+    if (SG.economy) SG.economy.onJack(v); else if (SG.hud) SG.hud.toast('차량 탈취', 'bad');   // 수배 가산 없음
   }
   Pl.enter = function (v) {
     if (!v || Pl.veh) return;

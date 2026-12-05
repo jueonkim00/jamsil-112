@@ -1,7 +1,7 @@
 // 메인 메뉴: 플레이 / 조작법 / 설정 / 크레딧 (키보드 ↑↓ Enter Esc + 마우스)
 (function () {
   const SG = window.SG, $ = id => document.getElementById(id), root = $('tmenu'); if (!root) return;
-  const ITEMS = ['플레이', '조작법', '설정', '크레딧'], KEYS = [['W A S D', '이동'], ['Shift', '달리기'], ['Space', '점프 · 핸드브레이크'], ['F', '차량 타기·내리기·탈취'], ['H', '경적'], ['C', '시점 전환'], ['M', '지도'], ['N', '라디오'], ['Q', '권총 꺼내기'], ['우클릭 / 좌클릭', '조준 / 발사'], ['R', '장전 (차량에서는 도로 복귀)'], ['G', '응급 키트'], ['K', '조작 도움말'], ['P · Esc', '일시정지']];
+  const ITEMS = ['플레이', '조작법', '설정', '크레딧'], KEYS = [['W A S D', '이동'], ['Shift', '달리기'], ['Space', '점프 · 핸드브레이크'], ['F', '차량 타기·내리기·탈취'], ['H', '경적'], ['C', '시점 전환'], ['M', '지도'], ['N', '라디오'], ['Q', '권총 꺼내기'], ['우클릭 / 좌클릭', '조준 / 발사'], ['R', '장전 (차량에서는 도로 복귀)'], ['G', '응급 키트'], ['E', 'ATM·강도·카센터·장물'], ['Y', '옷 갈아입기'], ['K', '조작 도움말'], ['P · Esc', '일시정지']];
   const VN = ['끔', '보통', '크게'];
   let sel = 0, mode = 'main', loading = false;
   const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };

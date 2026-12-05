@@ -7,8 +7,8 @@
   let Pl = null, H = null, TR = null, P = null;
   const TH = [10, 30, 55, 85, 120];
   const FINE = [0, 20000, 50000, 100000, 180000, 300000];
-  const MSG = { red: '신호 위반!', speed: '과속!', cam: '찰칵! 과속 단속 카메라', crash: '접촉 사고!', cop: '순찰차를 들이받았습니다!', scare: '보행자 위협 운전!', gun: '총성! 신고가 접수되었습니다', injure: '부상자 발생! 경찰 출동', copshot: '경찰관 피격! 최고 수준 경계', swat: '', severe: '', kill: '살인 사건 신고', carjack: '차량 강탈 신고!' };
-  const FOOT = { carjack: 1, gun: 1, injure: 1, copshot: 1, severe: 1, kill: 1, swat: 1, red: 0 };
+  const MSG = { robbery: '편의점 강도 신고!', hot: '범죄 다발 지역! 경찰이 알아봤습니다', gps: 'GPS 추적 신호 감지', red: '신호 위반!', speed: '과속!', cam: '찰칵! 과속 단속 카메라', crash: '접촉 사고!', cop: '순찰차를 들이받았습니다!', scare: '보행자 위협 운전!', gun: '총성! 신고가 접수되었습니다', injure: '부상자 발생! 경찰 출동', copshot: '경찰관 피격! 최고 수준 경계', swat: '', severe: '', kill: '살인 사건 신고', carjack: '차량 강탈 신고!' };
+  const FOOT = { robbery: 1, hot: 1, carjack: 1, gun: 1, injure: 1, copshot: 1, severe: 1, kill: 1, swat: 1, red: 0 };
   const sfx = (n, x, z, k) => { if (SG.audio && SG.audio.sfx) SG.audio.sfx(n, x, z, k); };
   const won = v => '₩' + Math.round(v).toLocaleString('ko-KR');
   const msgT = {};
@@ -251,7 +251,7 @@
         Po.seen = s || Po.dispatch;
       }
       if (Po.seen) { Po.evade = 0; Po.lastX = px; Po.lastZ = pz; }
-      else { Po.evade += dt; const need = (9 + 3.5 * Po.level) * (SG.combat && SG.combat.swatOn ? 3 : 1); Po.evadeK = clamp(Po.evade / need, 0, 1); if (Po.evade >= need) clear(true); }
+      else { Po.evade += dt; const need = (9 + 3.5 * Po.level) * (SG.combat && SG.combat.swatOn ? 3 : 1) * (SG.economy ? SG.economy.evadeMul() : 1); Po.evadeK = clamp(Po.evade / need, 0, 1); if (Po.evade >= need) clear(true); }
       // 단속: 멈춰 선 채로 순찰차가 바로 옆에 있으면
       let close = null; for (const u of Po.units) if (u.st === 'chase' && hyp(u.v.x - px, u.v.z - pz) < (pv ? 9.5 : 6.5) && Math.abs(u.v.y - py) < 3) { close = u; break; }
       if (close && pv && tsp < 2.2 && Po.level > 0) { bustT += dt; if (bustT > 1.5) bust(close); } else bustT = Math.max(0, bustT - dt * 0.7);

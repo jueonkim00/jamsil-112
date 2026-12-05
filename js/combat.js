@@ -37,7 +37,7 @@
     css.textContent = '#hurt{position:fixed;inset:0;pointer-events:none;z-index:29;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(190,20,20,.55) 100%);opacity:0;transition:opacity .35s}#hpbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:240px;height:9px;border-radius:5px;background:rgba(0,0,0,.55);z-index:30;overflow:hidden;pointer-events:none}#hpbar i{display:block;height:100%;background:linear-gradient(90deg,#e5484d,#f0b23c,#7ad07a)}#hitm{position:fixed;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;z-index:31;pointer-events:none;opacity:0;transition:opacity .15s}#hitm:before,#hitm:after{content:"";position:absolute;left:14px;top:2px;width:2px;height:26px;background:#fff;transform:rotate(45deg);box-shadow:0 0 3px #000}#hitm:after{transform:rotate(-45deg)}#hitm.on{opacity:1;transition:none}#arrestBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:560px){#arrestBtns{grid-template-columns:1fr}}#arrestBtns button{padding:11px 13px;border:0;border-radius:10px;background:#2b3444;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer;text-align:left}#arrestBtns button:hover{background:#3b82f6}#arrestBtns button small{display:block;font-weight:400;opacity:.65;font-size:11px;margin-top:2px}#arrestBtns kbd{display:inline-block;min-width:22px;margin-right:9px;padding:1px 6px;border-radius:5px;background:#0d1117;color:#8fb7ff;font:700 13px system-ui;text-align:center}#arrestBtns button[disabled]{opacity:.35;cursor:default}#arrestBtns button[disabled]:hover{background:#2b3444}';
     document.head.appendChild(css);
     document.body.insertAdjacentHTML('beforeend', '<div id="hurt"></div><div id="hpbar" class="hide"><i></i></div><div id="hitm"></div>');
-    const rows = [['W A S D', '이동'], ['Shift', '달리기'], ['Space', '점프 / 차량 핸드브레이크'], ['F', '차량 타기 · 내리기'], ['H', '경적'], ['C', '시점 전환'], ['마우스', '시점 (화면 클릭하면 마우스 잠금)'], ['M', '지도'], ['N', '라디오 채널'], ['P · Esc', '일시정지'], ['Q', '권총 꺼내기 · 집어넣기'], ['우클릭', '조준'], ['좌클릭', '발사'], ['R', '장전 (차량에서는 도로 복귀)'], ['G', '응급 키트 (체력 +50)'], ['K', '이 창 열기 · 닫기']];
+    const rows = [['W A S D', '이동'], ['Shift', '달리기'], ['Space', '점프 / 차량 핸드브레이크'], ['F', '차량 타기 · 내리기'], ['H', '경적'], ['C', '시점 전환'], ['마우스', '시점 (화면 클릭하면 마우스 잠금)'], ['M', '지도'], ['N', '라디오 채널'], ['P · Esc', '일시정지'], ['Q', '권총 꺼내기 · 집어넣기'], ['우클릭', '조준'], ['좌클릭', '발사'], ['R', '장전 (차량에서는 도로 복귀)'], ['G', '응급 키트 (체력 +50)'], ['E', 'ATM · 편의점 강도 · 카센터 · 장물 판매'], ['Y', '옷 갈아입기 (경찰 눈 피하기)'], ['K', '이 창 열기 · 닫기']];
     document.body.insertAdjacentHTML('beforeend', '<div id="khint" class="hide">K 조작키</div><div id="keyhelp" class="hide"><b>조작키</b><table>' + rows.map(r => '<tr><td><kbd>' + r[0] + '</kbd></td><td>' + r[1] + '</td></tr>').join('') + '</table><small>체포되면 1~4 숫자키로 선택 · K 로 닫기</small></div>');
     const css2 = document.createElement('style');
     css2.textContent = '#khint{position:fixed;left:16px;top:16px;z-index:30;padding:4px 10px;border-radius:999px;background:rgba(10,12,18,.62);color:#cfd8e6;font:600 12px system-ui;pointer-events:none}#keyhelp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:55;width:min(420px,90vw);padding:18px 22px;border-radius:14px;background:rgba(12,16,24,.94);color:#eee;font:14px system-ui;box-shadow:0 18px 60px #000;pointer-events:none}#keyhelp b{font-size:17px;display:block;margin-bottom:8px}#keyhelp table{width:100%;border-collapse:collapse}#keyhelp td{padding:4px 0}#keyhelp td:first-child{width:38%}#keyhelp kbd{padding:2px 8px;border-radius:5px;background:#252c3a;color:#8fb7ff;font:700 12px system-ui}#keyhelp small{display:block;margin-top:10px;opacity:.55;font-size:11px}';
@@ -420,6 +420,7 @@
     add('신호 위반', '도로교통법 제5조', 0, 70000, r.red); add('과속', '도로교통법 제17조', 0, 60000, r.speed > 0 ? 1 : 0); add('교통사고 야기', '도로교통법 제54조', 0, 300000, r.crash > 0 ? 1 : 0);
     if (r.cop) add('공무집행방해 (순찰차 충격)', '형법 제136조', 1, 0, 1);
     if (!L.length) { L.push(['도주·소란 (경범죄)', '경범죄 처벌법', 0, 50000]); fine += 50000; }
+    const rk = SG.economy ? SG.economy.rankIdx() : 0; if (rk > 0 && years > 0) { years *= 1 + 0.15 * rk; L.push(['범죄 프로필 가중 · ' + SG.economy.rank(), '게임 속 가상 양형 기준', 0, 0]); }
     return { L, years: Math.min(30, years), fine, death: cnt.death };
   }
   const fmtYears = y => { if (y <= 0) return '징역 없음'; const yr = Math.floor(y), mo = Math.round((y - yr) * 12); return '징역 ' + (yr ? yr + '년' : '') + (mo ? (yr ? ' ' : '') + mo + '개월' : ''); };
@@ -437,11 +438,11 @@
     for (const [n, law, y, f] of res.L) html += '<li><b>' + n + '</b><span>' + law + '</span><em>' + (y > 0 ? fmtYears(y) : '') + (y > 0 && f > 0 ? ' · ' : '') + (f > 0 ? '범칙금 ' + won(f) : '') + '</em></li>';
     el.arrestList.innerHTML = html;
     el.arrestSum.innerHTML = (A.wounded ? '<small style="opacity:.8;margin:0 0 8px">총상으로 쓰러져 제압되었습니다 · 병원 치료 후 송치</small>' : '') + '<b>선고</b> ' + fmtYears(A.years) + (A.fine ? ' · 벌금·범칙금 ' + won(A.fine) : '') + (Cb.priors ? ' <small style="display:inline">· 전과 ' + Cb.priors + '범</small>' : '') + (A.note ? '<small style="opacity:.9;color:#ffb36b">' + A.note + '</small>' : '') + '<small>' + (A.years >= 30 ? '병합 가중 상한 30년 · ' : '') + '게임 속 가상 판결이며 실제 법과 형량은 다를 수 있음</small>';
-    const money = M ? M.money : 0, bail = Math.floor(money * 0.8 / 100) * 100, bt = [];
+    const money = M ? (SG.economy ? SG.economy.total() : M.money) : 0, bail = Math.floor(money * 0.8 / 100) * 100, bt = [];
     const KEYN = { serve: 1, bail: 2, appeal: 3, escape: 4 };
     const btn = (id, t1, t2, dis) => '<button data-a="' + id + '"' + (dis ? ' disabled' : '') + '><kbd>' + KEYN[id] + '</kbd>' + t1 + '<small>' + t2 + '</small></button>';
     bt.push(btn('serve', A.years > 0 ? '수감 · ' + fmtYears(A.years) : '훈방 · 벌금 납부 후 석방', A.years > 0 ? '교도소에서 형 집행 · 모범수는 가석방으로 감형될 수 있음 (Enter 또는 1)' : '전과 기록이 남음 (Enter 또는 1)'));
-    if (A.years > 0) bt.push(btn('bail', '보석 신청 · ' + won(bail), res.death || A.years > 8 ? '중대 범죄는 보석이 허가되지 않음' : '보증금을 내고 재판 전 즉시 석방 · 전과 기록', res.death || A.years > 8 || bail <= 0));
+    if (A.years > 0) bt.push(btn('bail', '보석 신청 · ' + won(bail), res.death || A.years > 8 || (SG.economy && SG.economy.irr) ? (SG.economy && SG.economy.irr ? '구제불능 등급은 보석이 허가되지 않음' : '중대 범죄는 보석이 허가되지 않음') : '보증금을 내고 재판 전 즉시 석방 · 전과 기록', res.death || A.years > 8 || bail <= 0 || (SG.economy && SG.economy.irr)));
     if (A.years > 0) bt.push(btn('appeal', '항소', A.appealed ? '이미 항소함' : '감형 40% · 기각 40% · 가중 20%', A.appealed));
     if (A.years >= 3) bt.push(btn('escape', '탈옥 시도', A.escTried ? '이미 시도함' : '성공 25% · 실패하면 형량 +2년 · 성공해도 수배 상태로 시작', A.escTried));
     el.arrestBtns.innerHTML = bt.join('');
@@ -471,7 +472,12 @@
     Cb.victims.length = 0; Cb.rec = newRec(); Cb.cops.length = 0; Cb.hp = 100; Cb.reserve = 36; Cb.kits = 2; Cb.ammo = Cb.mag; Cb.pick.length = 0;
     for (const u of Cb.vans) u.st = 'leave';
     Po.suspend(false); Po.stats.busted++;
-    if (M) { const fine = mode === 'bail' ? Math.floor(M.money * 0.8 / 100) * 100 : Math.min(A.fine || 0, Math.floor(M.money * 0.6 / 100) * 100); if (fine > 0) M.pay(-fine, mode === 'bail' ? '보석금' : '벌금'); }
+    if (M) {
+      const Ec = SG.economy, tot = Ec ? Ec.total() : M.money, seized = Ec ? Ec.seize() : 0;
+      const fine = mode === 'bail' ? Math.floor(tot * 0.8 / 100) * 100 : Math.min(A.fine || 0, Math.floor(tot * 0.6 / 100) * 100);
+      if (fine > 0) { if (Ec) Ec.charge(fine); else M.pay(-fine, mode === 'bail' ? '보석금' : '벌금'); }
+      if (seized > 0 && H) setTimeout(() => H.toast('소지 현금 ' + won(seized) + ' 압수 (은행 잔액은 안전)', 'bad'), 1200);
+    }
     Cb.priors += mode === 'escape' ? 2 : 1;
     if (Pl.veh) Pl.exit(true);
     const s = SG.world.starter || { x: Pl.x, z: Pl.z, yaw: 0 };

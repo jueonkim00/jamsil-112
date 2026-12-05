@@ -1,0 +1,260 @@
+/* 잠실 112 — economy: 현금/은행(ATM), 저장, 편의점 강도, 장물(GPS·카센터·장물소), 범죄 프로필, 경찰의 수배 기억(차량·옷·핫존)
+   게임 속 금액·수치는 전부 가상이다. 상호는 글자만 사용한다. */
+(function () {
+  'use strict';
+  const SG = window.SG, G = SG.gfx, C = SG.city, W = SG.world, T = SG.tex, V = SG.veh, map = window.SEOUL_MAP;
+  const clamp = SG.clamp, hyp = Math.hypot;
+  const Ec = SG.economy = { stores: [], atms: [], garage: null, fence: null, hot: [], pts: 0, irr: false, bank: 0, mark: null };
+  let Pl, H, I, M, Po, Cb, P;
+  const KEY = 'jamsil112-save-v1';
+  const won = v => '₩' + Math.round(v).toLocaleString('ko-KR');
+  const sfx = (n, x, z, k) => { if (SG.audio && SG.audio.sfx) SG.audio.sfx(n, x, z, k); };
+  const BRANDS = ['GS25', 'CU', '세븐일레븐'];
+  const RANKS = ['프로', '공격적', '폭력적', '사이코', '구제불능'], RT = [0, 12, 35, 80, 160];
+  const GARAGE_FEE = 30000, GPS_TYPES = { sports: 1, suv: 1, racer: 1 };
+  const SELL = { compact: 1200000, sedan: 2200000, suv: 3600000, sports: 7500000, racer: 6500000, taxi: 1600000, evTaxi: 2800000, truck: 1500000, bus: 4000000, scooter: 700000 };
+  const OUTFITS = [[0xd9a21c, 0x27324c], [0x1b1c21, 0x1f2026], [0xb02a2a, 0x2a3a5a], [0xe8e8e4, 0x555a66], [0x2f6a4a, 0x2b2b2b], [0x2b4a9a, 0x1a1a22]];
+  let outfit = 0, coolHot = 0, gpsT = 0, noteT = 0, dirty = false, saveT = 0, tipK = '';
+
+  // ---------- 등급 ----------
+  const rankOf = () => Ec.irr ? 4 : RT.reduce((r, t, i) => Ec.pts >= t ? i : r, 0);
+  Ec.rank = () => RANKS[rankOf()];
+  Ec.rankIdx = rankOf;
+  function addPts(n) {
+    const r0 = rankOf(); Ec.pts += n; if (Ec.pts >= RT[4]) Ec.irr = true; dirty = true;
+    const r1 = rankOf(); if (r1 > r0 && H) H.banner('범죄 프로필: ' + RANKS[r1], r1 === 4 ? '영구 등급 · 보석 불가, 형량 가중' : '형량이 무거워지고 경찰이 더 빨리 알아봅니다', 3.2, '#ff6b7a');
+  }
+  const PTS = { injure: 2, severe: 3, kill: 6, copshot: 8, carjack: 1.5, robbery: 4, gun: 0.3 };
+
+  // ---------- 돈 ----------
+  Ec.total = () => (M.money || 0) + (Ec.bank || 0);
+  Ec.charge = amt => { amt = Math.max(0, Math.floor(amt)); const c = Math.min(M.money, amt); M.money -= c; Ec.bank = Math.max(0, Ec.bank - (amt - c)); dirty = true; return amt; };
+  Ec.seize = () => { const s = Math.floor(M.money * 0.5 / 100) * 100; if (s > 0) { M.money -= s; dirty = true; } return s; };   // 체포 시 소지 현금의 절반 압수 (은행은 안전)
+  const payIn = n => { M.money += n; dirty = true; };
+
+  // ---------- 저장 ----------
+  Ec.hasSave = () => { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } };
+  Ec.save = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, money: M.money, bank: Ec.bank, priors: Cb ? Cb.priors : 0, pts: Ec.pts, irr: Ec.irr, outfit })); dirty = false; } catch (e) { } };
+  Ec.load = () => {
+    try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s) return false; M.money = Math.max(0, +s.money || 0); Ec.bank = Math.max(0, +s.bank || 0); Ec.pts = +s.pts || 0; Ec.irr = !!s.irr; if (Cb) Cb.priors = s.priors | 0; setOutfit((s.outfit | 0) % OUTFITS.length, true); return true; } catch (e) { return false; }
+  };
+  Ec.reset = () => { try { localStorage.removeItem(KEY); } catch (e) { } };
+
+  // ---------- 월드 배치 ----------
+  const bb = [];
+  function blocked(x, z, r) { for (const b of bb) if (x > b[0] - r && x < b[1] + r && z > b[2] - r && z < b[3] + r) return true; return false; }
+  function frame(x, z, nx, nz, y) {   // 도로 쪽(n)을 바라보는 축 정렬 프레임
+    let fx = 0, fz = 0; if (Math.abs(nx) > Math.abs(nz)) fx = Math.sign(nx) || 1; else fz = Math.sign(nz) || 1;
+    return { cx: x, cz: z, fx, fz, rx: -fz, rz: fx, y };
+  }
+  const wp = (s, lx, lz) => [s.cx + s.rx * lx + s.fx * lz, s.cz + s.rz * lx + s.fz * lz];
+  function box(g, s, lx0, y0, lz0, lx1, y1, lz1) {
+    const a = wp(s, lx0, lz0), b = wp(s, lx1, lz1);
+    g.box(Math.min(a[0], b[0]), s.y + y0, Math.min(a[1], b[1]), Math.max(a[0], b[0]), s.y + y1, Math.max(a[1], b[1]));
+  }
+  function sign(g, s, rec, lx, y, lz, w, h) { const p = wp(s, lx, lz); W.sign(g, rec, p[0], s.y + y, p[1], w, h, s.fx, s.fz); }
+  const SIGNS = {};
+  function booth(s, rec, accent, depthBack) {
+    const g = W.chunk(s.cx, s.cz, 'street');
+    g.solid(0x9ea4ab); box(g, s, -3.1, -0.05, -2.6, 3.1, 0.1, 2.6);
+    g.solid(0xe9ecef); box(g, s, -3, 0.1, -2.6, 3, 3.1, -2.45); box(g, s, -3.1, 0.1, -2.6, -2.95, 3.1, 2.4); box(g, s, 2.95, 0.1, -2.6, 3.1, 3.1, 2.4);
+    g.solid(accent); box(g, s, -3.2, 3.1, -2.7, 3.2, 3.35, 2.7);
+    g.solid(0x3b4047); box(g, s, -2.9, 0.1, 0.3, 2.9, 1.0, 1.0);
+    g.solid(0xcfd4d9); box(g, s, -2.8, 1.0, 0.3, 2.8, 1.06, 1.0);
+    g.solid(0x58616b); box(g, s, -2.8, 0.1, -2.4, -0.4, 2.3, -1.9); box(g, s, 0.4, 0.1, -2.4, 2.8, 2.3, -1.9);
+    sign(g, s, rec, 0, 2.5, 2.74, 6.2, 0.78);
+  }
+  function placeStatic() {
+    const L = map.landmarks[0], lx = L.p[0], lz = -L.p[1];
+    for (const b of map.buildings) { let a = 1e9, c = -1e9, d = 1e9, e = -1e9; for (const p of b.p) { if (p[0] < a) a = p[0]; if (p[0] > c) c = p[0]; if (-p[1] < d) d = -p[1]; if (-p[1] > e) e = -p[1]; } bb.push([a, c, d, e]); }
+    const cand = [];
+    for (const s of C.segments) {
+      if (s.component !== C.mainComponent || s.road.bridge || s.tunnel || s.road.t === 'trunk' || s.len < 36) continue;
+      const a = C.nodes[s.a], u = s.len / 2, px = a.x + s.dx * u, pz = a.z + s.dz * u, d = hyp(px - lx, pz - lz);
+      if (d < 2300) cand.push({ s, px, pz, d });
+    }
+    cand.sort((a, b) => a.d - b.d);
+    const plan = ['store', 'store', 'atm', 'store', 'garage', 'store', 'fence', 'store', 'atm'], used = [];
+    let pi = 0;
+    for (const c of cand) {
+      if (pi >= plan.length) break;
+      if (used.some(u => hyp(u[0] - c.px, u[1] - c.pz) < 230)) continue;
+      const type = plan[pi], nxr = -c.s.dz, nzr = c.s.dx, off = type === 'atm' ? 6.8 : (type === 'store' ? 12.5 : 14.5);
+      let site = null;
+      for (const sd of [1, -1]) {
+        const x = c.px + nxr * off * sd, z = c.pz + nzr * off * sd;
+        if (!blocked(x, z, type === 'atm' ? 1.2 : 5.2)) { site = { x, z, nx: -nxr * sd, nz: -nzr * sd }; break; }
+      }
+      if (!site) continue;
+      used.push([c.px, c.pz]); pi++;
+      const y = C.groundY(site.x, site.z), s = frame(site.x, site.z, site.nx, site.nz, y);
+      s.type = type; s.road = { x: c.px, z: c.pz };
+      if (type === 'store') {
+        const brand = BRANDS[Ec.stores.length % 3], rec = T.storeBand(brand);
+        booth(s, rec, brand === 'GS25' ? 0x1f4fa8 : brand === 'CU' ? 0x5a2d82 : 0xe8681c);
+        s.brand = brand; s.cool = 0; s.rob = null;
+        const cp = wp(s, 0, -0.7); s.clerk = { x: cp[0], z: cp[1] };
+        const ap = wp(s, 3.9, 0.45); Ec.atms.push({ x: ap[0], z: ap[1], y, s });
+        const g = W.chunk(ap[0], ap[1], 'street'); g.solid(0x2c3036); box(g, s, 3.35, 0.0, 0.0, 4.45, 2.1, 0.9); g.solid(0x4fe0a0); box(g, s, 3.5, 1.35, 0.9, 4.3, 1.75, 0.94);
+        sign(g, s, SIGNS.atm, 3.9, 2.15, 0.95, 1.1, 0.4);
+        Ec.stores.push(s);
+      } else if (type === 'atm') {
+        const g = W.chunk(site.x, site.z, 'street'); g.solid(0x2c3036); box(g, s, -0.55, 0.0, -0.45, 0.55, 2.1, 0.45); g.solid(0x4fe0a0); box(g, s, -0.4, 1.35, 0.45, 0.4, 1.75, 0.49);
+        sign(g, s, SIGNS.atm, 0, 2.15, 0.5, 1.1, 0.4); Ec.atms.push({ x: site.x, z: site.z, y, s });
+      } else {
+        const rec = type === 'garage' ? SIGNS.garage : SIGNS.fence, g = W.chunk(site.x, site.z, 'street');
+        g.solid(0x8d939a); box(g, s, -4.2, -0.05, -3.2, 4.2, 0.1, 3.0);
+        g.solid(type === 'garage' ? 0xd7dde3 : 0xcdb98a); box(g, s, -4.1, 0.1, -3.2, 4.1, 4.2, -3.0); box(g, s, -4.2, 0.1, -3.2, -4.0, 4.2, 3.0); box(g, s, 4.0, 0.1, -3.2, 4.2, 4.2, 3.0);
+        g.solid(type === 'garage' ? 0xd32f2f : 0x35506b); box(g, s, -4.4, 4.2, -3.4, 4.4, 4.5, 3.2);
+        sign(g, s, rec, 0, 3.4, 3.24, 7.4, 0.95);
+        s.zone = { x: c.px, z: c.pz }; Ec[type] = s;
+      }
+    }
+  }
+  Ec.pre = function () {
+    if (!C.segments || !T.plain) return;
+    SIGNS.atm = T.plain('h', 'ec_atm', 'ATM', '#1d4fa8', '#ffffff');
+    SIGNS.garage = T.plain('wide', 'ec_garage', '스피드 카센터', '#d32f2f', '#ffffff', 'GPS 제거 · 도색 · 수리');
+    SIGNS.fence = T.plain('wide', 'ec_fence', '중고차 매입', '#35506b', '#ffe9a8', '현금 즉시 지급');
+    for (const b of BRANDS) T.storeBand(b);
+    try { placeStatic(); } catch (e) { console.error('economy placeStatic', e); }
+  };
+
+  // ---------- 초기화·훅 ----------
+  Ec.init = function () {
+    Pl = SG.player; H = SG.hud; I = SG.input; M = SG.missions; Po = SG.police; Cb = SG.combat; P = SG.people;
+    M.bank = 0;
+    M.hasSave = Ec.hasSave;
+    M.begin = cont => { if (cont) Ec.load(); else { Ec.bank = 0; Ec.pts = 0; Ec.irr = false; } };
+    const rep = Po.report;
+    Po.report = function (kind, amount, x, z) {
+      const lv = Po.level; rep.call(this, kind, amount, x, z);
+      if (SG.app.state !== 'play') return;
+      if (PTS[kind]) addPts(PTS[kind] * (kind === 'gun' ? 1 : 1));
+      if (PTS[kind] && kind !== 'gun' && Pl) { Ec.hot.push({ x: Pl.x, z: Pl.z, t: SG.app.t }); if (Ec.hot.length > 8) Ec.hot.shift(); }
+    };
+    for (const s of Ec.stores) {   // 점원
+      const col = P.col || (h => h);
+      s.clk = P.addActor({ x: s.clerk.x, z: s.clerk.z, y: s.y, yaw: Math.atan2(s.fx, s.fz), pose: 0, spd: 0, cs: col(s.brand === 'GS25' ? 0x1f4fa8 : s.brand === 'CU' ? 0x7b3fb0 : 0xe8681c), cp: col(0x2a2a30) });
+    }
+    const el = document.createElement('div'); el.id = 'econ'; el.style.cssText = 'position:fixed;right:24px;bottom:104px;z-index:6;font:700 12.5px system-ui,sans-serif;color:#e8eef5;text-align:right;text-shadow:0 1px 3px #000;pointer-events:none;line-height:1.5;display:none';
+    document.body.appendChild(el); Ec.el = el;
+    window.addEventListener('beforeunload', () => { if (dirty || Ec.hasSave()) Ec.save(); });
+    setOutfit(0, true);
+  };
+  function setOutfit(i, quiet) {
+    outfit = i; const col = P && P.col, o = OUTFITS[i]; if (!Pl || !col) return;
+    Pl.cs = col(o[0]); Pl.cp = col(o[1]); if (!quiet) { sfx('door'); if (H) H.toast('옷을 갈아입었다', 'ok'); }
+  }
+  Ec.onJack = function (v) {   // player.js 차량 탈취에서 호출 (수배 가산 없음)
+    v.stolen = true; v.gps = !!GPS_TYPES[v.type] || Math.random() < 0.22;
+    if (H) H.toast('차량 탈취', 'bad');
+    addPts(PTS.carjack);
+    if (v.gps) setTimeout(() => { if (Pl.veh === v && H) H.toast('GPS 추적 장치 작동 중 · 카센터에서 제거하세요', 'bad'); }, 1800);
+  };
+  Ec.evadeMul = function () {   // 경찰이 알아보는 정도: >1 이면 따돌리기 어렵고 <1 이면 쉽다
+    const m = Ec.mark; if (!m) return 1; let k = 1;
+    if (Pl.veh) k *= Pl.veh === m.veh ? 1.35 : (m.veh ? 0.55 : 0.75);
+    else { k *= m.veh ? 0.7 : 1; k *= (Pl.cs === m.cs && Pl.cp === m.cp) ? 1.15 : 0.6; }
+    return k;
+  };
+
+  // ---------- 매 프레임 ----------
+  function near(x, z, r) { return hyp(Pl.x - x, Pl.z - z) < r; }
+  function atmMenu() {
+    const o = { title: 'ATM', get desc() { return '소지 현금 ' + won(M.money) + '\n은행 잔액 ' + won(Ec.bank) + '\n체포되면 소지 현금의 절반이 압수됩니다. 은행에 넣어두면 안전해요.'; }, items: [] };
+    const tx = (dep, amt) => () => { const a = dep ? Math.min(amt, M.money) : Math.min(amt, Ec.bank); if (a <= 0) { sfx('deny'); return true; } if (dep) { M.money -= a; Ec.bank += a; } else { Ec.bank -= a; M.money += a; } dirty = true; sfx('ui'); return true; };
+    o.items.push({ label: '전액 입금', get right() { return won(M.money); }, get off() { return M.money <= 0; }, fn: tx(true, 1e12) });
+    o.items.push({ label: '₩100,000 입금', get off() { return M.money < 100000; }, fn: tx(true, 100000) });
+    o.items.push({ label: '₩100,000 출금', get off() { return Ec.bank < 100000; }, fn: tx(false, 100000) });
+    o.items.push({ label: '전액 출금', get right() { return won(Ec.bank); }, get off() { return Ec.bank <= 0; }, fn: tx(false, 1e12) });
+    o.items.push({ label: '닫기', fn: () => false });
+    H.menu(o);
+  }
+  function startRob(s) {
+    const t = SG.app.t; s.rob = { t0: t, x: Pl.x, z: Pl.z }; s.clk.pose = 9;
+    H.bubble(s.clk.x, s.y + 2.1, s.clk.z, '제발… 다 가져가세요!', 3); Po.report('robbery', 38);
+    H.toast('편의점 강도 · ' + s.brand, 'bad');
+  }
+  function robTick(s, t, dt) {
+    const r = s.rob; if (!r) return;
+    const fail = (!Cb.armed || Pl.veh || !near(s.clerk.x, s.clerk.z, 6.5) || Cb.screen);
+    if (fail) { s.rob = null; s.clk.pose = 0; s.cool = t + 40; if (H) H.toast('강도 실패 · 점원이 금고를 잠갔다', 'bad'); return; }
+    const k = clamp((t - r.t0) / 4, 0, 1);
+    if (H) H.tip('강도 진행 중… ' + Math.round(k * 100) + '%', 0.2);
+    if (k >= 1) {
+      const take = Math.round((60000 + Math.random() * 220000) / 1000) * 1000; payIn(take); s.rob = null; s.clk.pose = 0; s.cool = t + 300;
+      addPts(PTS.robbery); H.banner('강도 성공', won(take) + ' 확보 · 경찰이 출동했습니다', 3, '#ff8a5a'); sfx('cash');
+      H.bubble(s.clk.x, s.y + 2.1, s.clk.z, '살려주세요…', 3);
+    }
+  }
+  Ec.update = function (dt, last) {
+    if (!last) return;
+    if (SG.app.state !== 'play' || !Pl || !M) return;
+    const t = SG.app.t, modal = H && H.modal();
+    // 상단 표시
+    if (Ec.el) { Ec.el.style.display = ''; Ec.el.innerHTML = '은행 ' + won(Ec.bank) + '<br>범죄 프로필 · ' + Ec.rank() + (Cb && Cb.priors ? ' · 전과 ' + Cb.priors + '범' : ''); }
+    // 경찰 기억 갱신 (경찰이 보고 있을 때의 차량·옷을 기억한다)
+    if (Po.level > 0) {
+      if (Po.seen || !Ec.mark) Ec.mark = { veh: Pl.veh || null, cs: Pl.cs, cp: Pl.cp };
+      else if (t - noteT > 12 && Ec.evadeMulNow !== undefined && Ec.evadeMulNow !== Ec.evadeMul()) { const k = Ec.evadeMul(); if (k < 0.99) { noteT = t; H.toast('수배 정보와 달라 보인다 · 경찰이 알아보기 어렵다', 'ok'); } }
+      Ec.evadeMulNow = Ec.evadeMul();
+    } else { Ec.mark = null; Ec.evadeMulNow = undefined; }
+    // 핫존
+    for (let i = Ec.hot.length - 1; i >= 0; i--) if (t - Ec.hot[i].t > 420) Ec.hot.splice(i, 1);
+    if (Po.level === 0 && t > coolHot && !Po.busting) for (const h of Ec.hot) if (t - h.t > 25 && near(h.x, h.z, 130)) { coolHot = t + 90; Po.report('hot', 14); break; }
+    // GPS
+    const v = Pl.veh;
+    if (v && v.gps) { if (Po.level > 0) Po.knowT = t + 3; else if (t > gpsT) { gpsT = t + 22; Po.report('gps', 14); } } else gpsT = Math.max(gpsT, t + 4);
+    // 옷 갈아입기
+    if (!modal && !Pl.veh && !(Cb && Cb.screen) && I.hit('KeyY')) setOutfit((outfit + 1) % OUTFITS.length);
+    // 상호작용
+    let tip = '', act = null;
+    if (!modal && !(Cb && Cb.screen) && !Pl.tp) {
+      if (!Pl.veh) {
+        for (const a of Ec.atms) if (near(a.x, a.z, 2.3)) { tip = 'E · ATM (입금·출금)'; act = atmMenu; break; }
+        if (!act) for (const s of Ec.stores) {
+          if (s.rob || !near(s.clerk.x, s.clerk.z, 4.2)) continue;
+          if (t < s.cool) { tip = s.brand + ' · 문을 닫았다'; break; }
+          if (Cb.armed) { tip = 'E · 강도 (총을 든 채로 4초 버티기)'; act = () => startRob(s); } else tip = 'Q로 권총을 꺼내면 강도를 할 수 있어요';
+          break;
+        }
+      } else if (Math.abs(v.spd) < 3) {
+        const gz = Ec.garage && Ec.garage.zone, fz = Ec.fence && Ec.fence.zone;
+        if (gz && near(gz.x, gz.z, 7)) { tip = 'E · 카센터 입고 · GPS 제거·도색·수배 정보 초기화 ' + won(GARAGE_FEE); act = garageIn; }
+        else if (fz && near(fz.x, fz.z, 7) && v.stolen) { tip = 'E · 장물 판매 ' + won(price(v)) + (v.gps ? ' (GPS 제거 필요)' : ''); act = fenceSell; }
+      }
+    }
+    if (tip && H && !(Ec.stores.some(s => s.rob))) H.tip(tip, 0.15);
+    if (act && I.hit('KeyE')) act();
+    for (const s of Ec.stores) robTick(s, t, dt);
+    if (Cb && Cb.priors !== Ec.lastPriors) { Ec.lastPriors = Cb.priors; dirty = true; }
+    // 저장
+    saveT -= dt; if (dirty && saveT <= 0) { saveT = 5; Ec.save(); }
+  };
+  const price = v => Math.round((SELL[v.type] || 1500000) * 0.35 / 10000) * 10000;
+  function garageIn() {
+    const v = Pl.veh;
+    if (Po.level > 0 && Po.seen) { H.toast('경찰이 보고 있어서 입고할 수 없다', 'bad'); sfx('deny'); return; }
+    if (Ec.total() < GARAGE_FEE) { H.toast('돈이 부족해요 (' + won(GARAGE_FEE) + ')', 'bad'); sfx('deny'); return; }
+    Ec.charge(GARAGE_FEE); v.gps = false; Ec.mark = null; if (Po.level > 0) Po.clear();
+    H.banner('카센터 입고 완료', 'GPS 제거 · 도색 · 수배 정보가 초기화됐습니다', 3, '#3fe0b5'); sfx('ui');
+  }
+  function fenceSell() {
+    const v = Pl.veh;
+    if (v.gps) { H.toast('GPS가 달린 차는 안 받는다 · 카센터에서 먼저 떼고 와', 'bad'); sfx('deny'); return; }
+    if (Po.level > 0) { H.toast('수배 중엔 거래 안 한다', 'bad'); sfx('deny'); return; }
+    const p = price(v); Pl.exit(true); V.remove(v); payIn(p); sfx('cash');
+    H.banner('장물 판매', '+' + won(p), 3, '#ffcb80');
+  }
+
+  // ---------- 월드 표시 ----------
+  Ec.draw = function () {
+    if (SG.app.state !== 'play' || !Pl) return;
+    const cam = G.cam, t = SG.app.t, b = 0.25 + 0.1 * Math.sin(t * 4);
+    const zones = [[Ec.garage, 255, 90, 90], [Ec.fence, 255, 214, 90]];
+    for (const [s, r, g, bl] of zones) if (s && s.zone && hyp(s.zone.x - cam.x, s.zone.z - cam.z) < 160) G.glow(s.zone.x, C.groundY(s.zone.x, s.zone.z) + 0.4, s.zone.z, 3.2 + b, r, g, bl, 2);
+    for (const a of Ec.atms) if (hyp(a.x - cam.x, a.z - cam.z) < 110) G.glow(a.x, a.y + 1.6, a.z, 1.4 + b, 90, 255, 170, 2);
+    for (const s of Ec.stores) if (hyp(s.cx - cam.x, s.cz - cam.z) < 130) { const p = wp(s, 0, 1.6); G.glow(p[0], s.y + 1.3, p[1], 1.6 + b, 255, 140, 90, 2); }
+  };
+})();
