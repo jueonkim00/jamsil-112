@@ -361,9 +361,9 @@
   }
   function signPool() {
     const R = SG.rng(20261202);
-    const nameOf = () => { const p = R.pick(D.signPrefix), t = R() < 0.55 ? R.pick(D.signFood) : R.pick(D.signShop); return R() < 0.82 ? p + ' ' + t : t; };
+    const nameOf = () => R.pick(D.signBrands);
     for (let i = 0; i < 176; i++) { const c = cell('h'); c.x.save(); c.x.translate(c.X, c.Y); c.x.beginPath(); c.x.rect(0, 0, c.w, c.h); c.x.clip(); drawH(c.x, c.w, c.h, nameOf(), R.pick(STY), R); c.x.restore(); T.pool.h.push(c.rec); }
-    for (let i = 0; i < 32; i++) { const c = cell('h'); c.x.save(); c.x.translate(c.X, c.Y); c.x.beginPath(); c.x.rect(0, 0, c.w, c.h); c.x.clip(); drawNeon(c.x, c.w, c.h, R.pick(D.signPrefix) + ' ' + R.pick(D.signNeon), R.pick(NEON)); c.x.restore(); T.pool.neon.push(c.rec); }
+    for (let i = 0; i < 32; i++) { const c = cell('h'); c.x.save(); c.x.translate(c.X, c.Y); c.x.beginPath(); c.x.rect(0, 0, c.w, c.h); c.x.clip(); drawNeon(c.x, c.w, c.h, R.pick(D.signNeon), R.pick(NEON)); c.x.restore(); T.pool.neon.push(c.rec); }
     for (let i = 0; i < 80; i++) { const c = cell('v'); c.x.save(); c.x.translate(c.X, c.Y); c.x.beginPath(); c.x.rect(0, 0, c.w, c.h); c.x.clip(); drawV(c.x, c.w, c.h, D.signVert[i % D.signVert.length], R() < 0.22 ? R.pick(NEON) : R.pick(STY)); c.x.restore(); T.pool.v.push(c.rec); }
     // 정사각 간판 (층별 유리창 간판/로고)
     const sqW = ['약', '24', 'PC', '학원', '치과', '헬스', '카페', '분식', '안경', '꽃', '당구', '노래', '세탁', '빵', '책', '사진', '국밥', '치킨', '요가', '네일', '의원', '부동산', '열쇠', '미용', '한의원', '문구', '떡', '차', '정육', '과일', '반찬', '수선'];
@@ -384,11 +384,15 @@
     if (sub) { text(x, str, w / 2, h * 0.4, w - 16, h * 0.5, fg, 900); text(x, sub, w / 2, h * 0.8, w - 16, h * 0.22, fg, 700); }
     else text(x, str, w / 2, h / 2, w - 14, h * 0.62, fg, 900);
   });
-  T.storeBand = () => T.sign('wide', 'moa24', (x, w, h) => {
-    rect(x, '#5536d4', 0, 0, w, h); rect(x, '#3fe0b5', 0, h - 12, w, 12); rect(x, '#ffffff', 0, 0, w, 5);
-    text(x, 'GS25', 110, h * 0.44, 180, 44, '#ffffff', 900); x.fillStyle = '#3fe0b5'; x.beginPath(); x.arc(214, h * 0.42, 15, 0, 7); x.fill(); text(x, '24', 214, h * 0.42, 26, 17, '#3a1fb0', 900);
-    text(x, '언제나 열려 있는 동네 편의점', 372, h * 0.44, 250, 21, '#e8e2ff', 700);
-  });
+  T.storeBand = (brand) => {
+    brand = brand || ['GS25', 'CU', '세븐일레븐'][(T._sb = ((T._sb || 0) + 1)) % 3];
+    const sty = { 'GS25': ['#1f4fa8', '#3fb6e8'], 'CU': ['#5a2d82', '#8bc34a'], '세븐일레븐': ['#e8681c', '#2e9e4f'] }[brand] || ['#444', '#ccc'];
+    return T.sign('wide', 'store_' + brand, (x, w, h) => {
+      rect(x, sty[0], 0, 0, w, h); rect(x, sty[1], 0, h - 12, w, 12); rect(x, '#ffffff', 0, 0, w, 5);
+      text(x, brand, w * 0.34, h * 0.46, 240, 46, '#ffffff', 900);
+      text(x, '24시간 편의점', w * 0.74, h * 0.46, 250, 22, '#ffffff', 700);
+    });
+  };
   T.stationSign = (st) => T.sign('h', 'st_' + st.name, (x, w, h) => {
     const lc = SG.css(D.lines[st.line].color);
     rect(x, '#fbfbf8', 0, 0, w, h); rect(x, lc, 0, 0, w, 9); rect(x, lc, 0, h - 9, w, 9);
