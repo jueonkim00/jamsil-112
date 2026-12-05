@@ -480,7 +480,7 @@
     }
     Cb.priors += mode === 'escape' ? 2 : 1;
     if (Pl.veh) Pl.exit(true);
-    const s = SG.world.starter || { x: Pl.x, z: Pl.z, yaw: 0 };
+    const s = (SG.economy && SG.economy.spawnPoint()) || SG.world.starter || { x: Pl.x, z: Pl.z, yaw: 0 };
     Pl.frozen = false;
     const msg = mode === 'escape' ? ['탈옥 성공!', '수배 상태로 풀려났습니다 · 전과 ' + Cb.priors + '범'] : mode === 'bail' ? ['보석으로 석방', '재판은 계속됩니다 · 전과 ' + Cb.priors + '범'] : [yrs > 0 ? '석방되었습니다' : '훈방', (yrs > 0 ? '게임 속 ' + fmtYears(yrs).replace('징역 ', '') + ' 복역' : '벌금 납부') + (note ? ' · ' + note : '') + ' · 전과 ' + Cb.priors + '범'];
     Pl.teleport(s.x, s.z, s.yaw || 0, () => { if (H) H.banner(msg[0], msg[1], 4, mode === 'escape' ? '#ff8a5a' : '#8fb7ff'); if (mode === 'escape') Po.report('gun', 70); });
