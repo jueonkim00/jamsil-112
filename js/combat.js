@@ -38,7 +38,7 @@
     document.head.appendChild(css);
     document.body.insertAdjacentHTML('beforeend', '<div id="hurt"></div><div id="hpbar" class="hide"><i></i></div><div id="hitm"></div>');
     const rows = [['W A S D', '이동'], ['Shift', '달리기'], ['Space', '점프 / 차량 핸드브레이크'], ['F', '차량 타기 · 내리기'], ['H', '경적'], ['C', '시점 전환'], ['마우스', '시점 (화면 클릭하면 마우스 잠금)'], ['M', '지도'], ['N', '라디오 채널'], ['P · Esc', '일시정지'], ['Q', '권총 꺼내기 · 집어넣기'], ['우클릭', '조준'], ['좌클릭', '발사'], ['R', '장전 (차량에서는 도로 복귀)'], ['G', '응급 키트 (체력 +50)'], ['K', '이 창 열기 · 닫기']];
-    document.body.insertAdjacentHTML('beforeend', '<div id="khint">K 조작키</div><div id="keyhelp" class="hide"><b>조작키</b><table>' + rows.map(r => '<tr><td><kbd>' + r[0] + '</kbd></td><td>' + r[1] + '</td></tr>').join('') + '</table><small>체포되면 1~4 숫자키로 선택 · K 로 닫기</small></div>');
+    document.body.insertAdjacentHTML('beforeend', '<div id="khint" class="hide">K 조작키</div><div id="keyhelp" class="hide"><b>조작키</b><table>' + rows.map(r => '<tr><td><kbd>' + r[0] + '</kbd></td><td>' + r[1] + '</td></tr>').join('') + '</table><small>체포되면 1~4 숫자키로 선택 · K 로 닫기</small></div>');
     const css2 = document.createElement('style');
     css2.textContent = '#khint{position:fixed;left:16px;top:16px;z-index:30;padding:4px 10px;border-radius:999px;background:rgba(10,12,18,.62);color:#cfd8e6;font:600 12px system-ui;pointer-events:none}#keyhelp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:55;width:min(420px,90vw);padding:18px 22px;border-radius:14px;background:rgba(12,16,24,.94);color:#eee;font:14px system-ui;box-shadow:0 18px 60px #000;pointer-events:none}#keyhelp b{font-size:17px;display:block;margin-bottom:8px}#keyhelp table{width:100%;border-collapse:collapse}#keyhelp td{padding:4px 0}#keyhelp td:first-child{width:38%}#keyhelp kbd{padding:2px 8px;border-radius:5px;background:#252c3a;color:#8fb7ff;font:700 12px system-ui}#keyhelp small{display:block;margin-top:10px;opacity:.55;font-size:11px}';
     document.head.appendChild(css2);
@@ -490,6 +490,7 @@
     if (!last) { Cb.acc = (Cb.acc || 0) + dt; return; } dt += Cb.acc || 0; Cb.acc = 0;
     if (SG.app.state !== 'play' || !Pl) return;
     const t = SG.app.t;
+    el.khint.classList.remove('hide');
     if (I.hit('KeyK') && !(H && H.modal())) el.keyhelp.classList.toggle('hide');
     if (Cb.screen) { Cb.keyArrest(); return; }
     if (Cb.hp < 100 && t - Cb.hpT > 6) Cb.hp = Math.min(100, Cb.hp + 8 * dt);
