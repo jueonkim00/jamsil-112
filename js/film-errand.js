@@ -31,7 +31,7 @@
             j.mistakes++;j.rejected.push(frame);SG.audio.sfx('deny');openSheet(j);return;
           }
           j.stage='back';SG.player.carry='print';SG.audio.sfx('shutter');
-          hud.banner('인화가 끝났습니다',wanted.name+' 한 장 · 삼일대로 모아24에 전해주세요',3,F.color);
+          hud.banner('인화가 끝났습니다',wanted.name+' 한 장 · 삼일대로 GS25에 전해주세요',3,F.color);
         }
       }))
     };

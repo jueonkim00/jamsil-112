@@ -1,4 +1,4 @@
-/* 빨리빨리 서울 — missions: 돈·저장, 번개택배·까치택시·한강 다리 경주·남대문시장 장보기, 생활 시설, 길 안내와 표식 */
+/* 빨리빨리 서울 — missions: 돈·저장, CJ대한통운·카카오T 택시·한강 다리 경주·남대문시장 장보기, 생활 시설, 길 안내와 표식 */
 (function () {
   'use strict';
   const SG = window.SG, G = SG.gfx, C = SG.city, D = SG.data, E = SG.env, V = SG.veh, W = SG.world, T = SG.tex;
@@ -221,7 +221,7 @@
       }
     }
     // 역 동쪽 한강대로의 역전에서 출발하면 철도 부지를 우회하지 않고 도심으로 진입한다.
-    const depot = site('depots', '서울역', '번개택배 서울역 집하장', 155);
+    const depot = site('depots', '서울역', 'CJ대한통운 서울역 집하장', 155);
     park(depot, 'truck', {livery:true});
     W.starter = {
       x:depot.rx - depot.nx * 2.05 + depot.tx, z:depot.rz - depot.nz * 2.05 + depot.tz,
@@ -233,7 +233,7 @@
       if(at==='서울역'||at==='용산역')parkNear(p,'evTaxi',17,{taxiStand:at});
       else parkNear(p,'sedan',17);
     }
-    for (const at of ['용산역','강남역']) { const p = site('depots', at, '번개택배 ' + at + ' 집하장', -32, -28); park(p, 'truck', {livery:true}); }
+    for (const at of ['용산역','강남역']) { const p = site('depots', at, 'CJ대한통운 ' + at + ' 집하장', -32, -28); park(p, 'truck', {livery:true}); }
     for (const s of D.stations) {
       const l = landmarks.get(s.at);
       const entrance=site('stations', s.at, s.name, s.x === undefined ? 0 : s.x - l.x, s.z === undefined ? 0 : s.z - l.z, {st:s});
@@ -241,7 +241,7 @@
       ps.stations[ps.stations.length-1]=SG.metroExits.place(entrance,curbAt);
     }
     for (const at of ['명동','서울역','강남역','이태원역','광화문','압구정역','신사역','용산역']) {
-      const p = site('stores', at, '모아24 ' + at + '점', 16, -12);
+      const p = site('stores', at, 'GS25 ' + at + '점', 16, -12);
       ps.dropoffs.push({...p, name:at + ' 편의점', kind:'comm'});
       if (at !== '서울역') parkNear(p, 'compact', -16);
     }
@@ -435,7 +435,7 @@
       if(!Ms.gps.length){
         const access=lane.access;
         Ms.gps=gpsRoute(access.x,access.z,access.y);
-        Ms.gpsGuide={x:access.x,z:access.z,label:'모아24 명동점',note:'편의점 앞에서 골목길에 다시 합류하세요'};
+        Ms.gpsGuide={x:access.x,z:access.z,label:'GS25 명동점',note:'편의점 앞에서 골목길에 다시 합류하세요'};
       }
       return;
     }
@@ -640,7 +640,7 @@
     endJob();
   }
 
-  // ---------- 번개택배 ----------
+  // ---------- CJ대한통운 ----------
   function nearestDepot() {
     return C.pois.depots.reduce((a,b) => hyp(a.x-Pl.x,a.z-Pl.z) < hyp(b.x-Pl.x,b.z-Pl.z) ? a : b);
   }
@@ -657,7 +657,7 @@
     });
     const par = (length / 8 + stops.length * 45 + 30) * useCoffee();
     Ms.job = {type:'delivery', parcels, t:par, left:stops.length, n:stops.length, earned:0, combo:0, lastT:-99};
-    H.banner('번개택배 배달 시작', depot.at + ' → ' + areas[0] + ' · 도착하면 차에서 내려 노란 표식까지 걸어가세요', 4, '#ffd21f'); sfx('start');
+    H.banner('CJ대한통운 배달 시작', depot.at + ' → ' + areas[0] + ' · 도착하면 차에서 내려 노란 표식까지 걸어가세요', 4, '#ffd21f'); sfx('start');
     Ms.tut.job = 1;
   }
   function updDelivery(j, dt, last) {
@@ -675,7 +675,7 @@
       if (!j.left) {
         const bonus = Math.round((15000 + Math.max(0, j.t) * 250) / 100) * 100; j.earned += bonus; Ms.pay(bonus, '시간 보너스', true);
         H.banner('배달 완료!', '오늘 번 돈 ' + won(j.earned) + ' (보너스 ' + won(bonus) + ' 포함)', 4, '#ffd21f');
-        if(near.at==='명동')H.tip('모아24 명동점에서 E · 사진관 필름 심부름도 맡을 수 있어요',6);
+        if(near.at==='명동')H.tip('GS25 명동점에서 E · 사진관 필름 심부름도 맡을 수 있어요',6);
         sfx('win'); endJob(); return;
       }
       Ms.save();
@@ -684,10 +684,10 @@
     Pl.carry = !Pl.veh && !!near && nd < 70;
     for (const p of j.parcels) if (!p.done) Ms.blips.push({ t: p === near ? 'dest' : 'parcel', x: p.x, z: p.z });
     if (near) Ms.target = { x: near.x, z: near.z, name: near.name };
-    H.obj('번개택배 배달', '남은 택배 ' + j.left + '/' + j.n + (j.combo ? ' · 연속 ×' + (1 + 0.15 * j.combo).toFixed(2) : '') + '\n' + (Pl.veh ? (nd < 45 ? '근처에 차를 세우고 내리세요 (F)' : '노란 표시까지 운전하세요') : (near ? near.name + ' 앞까지 걸어가세요' : '문 앞으로 가세요')) + ' · X 그만두기', j.t, j.t < 20);
+    H.obj('CJ대한통운 배달', '남은 택배 ' + j.left + '/' + j.n + (j.combo ? ' · 연속 ×' + (1 + 0.15 * j.combo).toFixed(2) : '') + '\n' + (Pl.veh ? (nd < 45 ? '근처에 차를 세우고 내리세요 (F)' : '노란 표시까지 운전하세요') : (near ? near.name + ' 앞까지 걸어가세요' : '문 앞으로 가세요')) + ' · X 그만두기', j.t, j.t < 20);
   }
 
-  // ---------- 까치택시 ----------
+  // ---------- 카카오T 택시 ----------
   const safeBonus=6000, speedMargin=12, speedingSeconds=2.5;
   let signalCorners;
   function taxiQuote(x,z,y,dest) {
@@ -1123,7 +1123,7 @@
   function storeMenu(p) {
     const buy = (price, label, fn) => () => { Ms.pay(-price, label); sfx('cash'); fn(); Ms.save(); return true; };
     H.menu({
-      title: '🏪 ' + p.name, desc: '어서 오세요, 모아24입니다!',
+      title: '🏪 ' + p.name, desc: '어서 오세요, GS25입니다!',
       items: [
         ...(p.ref.at==='명동'&&!Ms.job?[{label:'필름 심부름 맡기',sub:'볕담사진관 왕복 · 첫 선택 정답 팁 ₩4,000'+(Ms.stats.filmRuns?' · 누적 '+Ms.stats.filmRuns+'건':''),right:'₩12,000',fn:SG.filmErrand.accept}]:[]),
         { label: '삼각김밥', sub: '1분 동안 발걸음이 가벼워집니다', right: won(1200), get off() { return Ms.money < 1200; }, fn: buy(1200, '삼각김밥', () => { Pl.boost = Math.max(Pl.boost, 60); H.tip('든든하다! 달리기가 빨라졌어요', 3); }) },
@@ -1177,7 +1177,7 @@
     else if (p.t === 'postcard') SG.postcards.open(p.ref);
     else if (p.t === 'home') homeMenu(p.ref); else if (p.t === 'cable') cableRide(p);
   }
-  const PR = { gateprint:'흥인지문 탁본 산책', bus:'도심 마을버스 운행표 보기', hotteok:'호떡 철판에서 장사하기', fountain:'반포 물빛 합주 · 악보 고르기', postcard:'남산 전망 엽서 촬영', depot: '번개택배 배달 시작', market:'시장 장보기 접수 · 기본 '+won(marketRules.baseReward), soundwalk:'청계천 소리수첩 펼치기', race: '경주 참가', station: '지하철 타기', store: '편의점 들어가기', home: '집 보기', cable: '케이블카 타기 (₩2,000)' };
+  const PR = { gateprint:'흥인지문 탁본 산책', bus:'도심 마을버스 운행표 보기', hotteok:'호떡 철판에서 장사하기', fountain:'반포 물빛 합주 · 악보 고르기', postcard:'남산 전망 엽서 촬영', depot: 'CJ대한통운 배달 시작', market:'시장 장보기 접수 · 기본 '+won(marketRules.baseReward), soundwalk:'청계천 소리수첩 펼치기', race: '경주 참가', station: '지하철 타기', store: '편의점 들어가기', home: '집 보기', cable: '케이블카 타기 (₩2,000)' };
 
   // ---------- 매 프레임 ----------
   let saveT = 0;

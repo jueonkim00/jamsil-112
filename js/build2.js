@@ -194,7 +194,7 @@
         W.signQ(g, T.storeBand(), mx + nx * 0.16, y0 + gh - 1.3, mz + nz * 0.16, Math.min(len - 0.3, 13), 1.15, nx, nz);
         W.glow.push(mx + nx * 0.5, y0 + gh - 0.7, mz + nz * 0.5, 3.4, 205, 225, 255, 0); W.pool(g, mx + nx * 3, y0, mz + nz * 3, 9, 0xdde8ff, 190);
         if (f[best] === 2) for (const q of [-2.8, 2.8]) if (len > 9 || q < 0) W.parasol(g, mx + dx * q + nx * 1.7, y0, mz + dz * q + nz * 1.7, R.pick(PAL.parasol));
-        C.pois.stores.push({ x: mx + nx * 1.3, z: mz + nz * 1.3, nx, nz, name: '모아24 ' + o.district + '점' });
+        C.pois.stores.push({ x: mx + nx * 1.3, z: mz + nz * 1.3, nx, nz, name: 'GS25 ' + o.district + '점' });
       }
     }
     if (type === 'comm') {
@@ -513,22 +513,22 @@
       g.lay(L.f_warehouse, M.FACADE).c(0xf2f6f8).wallsRect(bx0, bz0, bx1, bz1, y, y + 9.2, 4, 4.6);
       g.lay(L.metal).c(0x9fb4c4).gable(bx0 - 0.4, bz0 - 0.4, bx1 + 0.4, bz1 + 0.4, y + 9.2, 2.2, k % 2 === 0 ? 0 : 1, 3);
       for (let i = 0; i < 3; i++) { const p = P(2 + bl * (i + 0.5) / 3, depth - 1.5 - bd - 0.06); g.solid(0x2a2d33).wall(p[0] - dx * 2.6, p[1] - dz * 2.6, p[0] + dx * 2.6, p[1] + dz * 2.6, y, y + 4.4); g.solid(0xf2c12e).wall(p[0] - dx * 2.6, p[1] - dz * 2.6, p[0] + dx * 2.6, p[1] + dz * 2.6, y + 4.4, y + 4.75); }
-      W.signQ(g, T.plain('big', 'bolt', '번개택배', '#ffd21f', '#1b1b1b', '오늘 주문 · 오늘 도착 · 집하장'), fm[0] + nx * 0.1, y + 5.4, fm[1] + nz * 0.1, Math.min(bl - 2, 16), 3.4, nx, nz);
+      W.signQ(g, T.plain('big', 'bolt', 'CJ대한통운', '#ffd21f', '#1b1b1b', '오늘 주문 · 오늘 도착 · 집하장'), fm[0] + nx * 0.1, y + 5.4, fm[1] + nz * 0.1, Math.min(bl - 2, 16), 3.4, nx, nz);
       for (let i = 0; i < 3; i++) { const p = P(6 + i * 4.2, 6); C.pois.parking.push({ x: p[0], z: p[1], yaw, type: 'truck', job: 'delivery' }); }
       for (let i = 0; i < 3; i++) { const p = P(len - 4 - i * 1.6, 3.4); C.pois.parking.push({ x: p[0], z: p[1], yaw, type: 'scooter' }); }
       for (let i = 0; i < 7; i++) { const p = P(len - 8 - R() * 9, depth - bd - 4 - R() * 5), sz = R.range(0.6, 1.1); g.lay(L.wood).c(R.pick([0xd9b98a, 0xc9a36e, 0xe0c498])).cbox(p[0], y, p[1], sz, sz * 0.8, sz); }
-      const mp = P(len * 0.5, 2.2); C.pois.depots.push({ x: mp[0], z: mp[1], name: '번개택배 ' + b.district + ' 집하장', yaw });
+      const mp = P(len * 0.5, 2.2); C.pois.depots.push({ x: mp[0], z: mp[1], name: 'CJ대한통운 ' + b.district + ' 집하장', yaw });
     } else if (kind === 'taxi') {
       g.lay(L.f_stucco, M.FACADE).c(0xf2ead8).wallsRect(bx0, bz0, bx1, bz1, y, y + 6.2, 3, 3.1);
       g.solid(0x4a5560).top(bx0 - 0.3, bz0 - 0.3, bx1 + 0.3, bz1 + 0.3, y + 6.2);
-      W.signQ(g, T.plain('big', 'kkachi', '까치택시', '#ff8a1f', '#1c1c1c', '차고지 · 기사님 쉼터'), fm[0] + nx * 0.1, y + 3.4, fm[1] + nz * 0.1, Math.min(bl - 2, 14), 2.6, nx, nz);
+      W.signQ(g, T.plain('big', 'kkachi', '카카오T 택시', '#ff8a1f', '#1c1c1c', '차고지 · 기사님 쉼터'), fm[0] + nx * 0.1, y + 3.4, fm[1] + nz * 0.1, Math.min(bl - 2, 14), 2.6, nx, nz);
       // 캐노피 주차
       const q0 = len - 19, cA = P(q0, 1.5), cB = P(len - 1, 9.5);
       const ax0 = Math.min(cA[0], cB[0]), ax1 = Math.max(cA[0], cB[0]), az0 = Math.min(cA[1], cB[1]), az1 = Math.max(cA[1], cB[1]);
       g.solid(0xff8a1f).box(ax0, y + 3.6, az0, ax1, y + 3.85, az1, 63); g.solid(0x4a4f57);
       for (const p of [[ax0 + 0.3, az0 + 0.3], [ax1 - 0.3, az0 + 0.3], [ax0 + 0.3, az1 - 0.3], [ax1 - 0.3, az1 - 0.3]]) { g.cyl(p[0], y, p[1], 0.12, 3.6, 5); C.addCyl(p[0], p[1], 0.2, y, y + 3.6); }
       for (let i = 0; i < 5; i++) { const p = P(q0 + 2.2 + i * 3.4, 5.4); C.pois.parking.push({ x: p[0], z: p[1], yaw, type: 'taxi', job: 'taxi' }); }
-      const mp = P(q0 - 3, 3); C.pois.taxiStands.push({ x: mp[0], z: mp[1], name: '까치택시 ' + b.district + ' 차고지', yaw });
+      const mp = P(q0 - 3, 3); C.pois.taxiStands.push({ x: mp[0], z: mp[1], name: '카카오T 택시 ' + b.district + ' 차고지', yaw });
       W.glow.push((ax0 + ax1) / 2, y + 3.4, (az0 + az1) / 2, 3, 255, 200, 140, 0); W.pool(g, (ax0 + ax1) / 2, y, (az0 + az1) / 2, 12, 0xffc890, 170);
     } else if (kind === 'police') {
       g.lay(L.f_office, M.FACADE).c(0xdfe6ee).wallsRect(bx0, bz0, bx1, bz1, y, y + 11.4, 3, 3.8);

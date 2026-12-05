@@ -5,7 +5,7 @@
   const D = SG.data = {};
 
   D.title = '잠실 112';
-  D.subtitle = 'PPALLI PPALLI SEOUL';
+  D.subtitle = 'JAMSIL OPEN WORLD';
 
   // 지리 좌표와 시설명은 SEOUL_MAP의 실제 서울 지점에 연결한다.
   D.bridges = [
@@ -35,31 +35,32 @@
   D.signVert = ['약', '노래방', 'PC방', '당구장', '학원', '치과', '의원', '한의원', '부동산', '헬스', '사우나', '고시원', '찜질방', '스터디', '카페', '호프', '치킨', '분식', '미용실', '안경', '태권도', '피아노', '독서실', '요가', '코인노래', '만화카페', '볼링', '세탁', '꽃', '네일', '국밥', '갈비', '냉면', '족발', '횟집', '주차', '모텔', '보드게임', '방탈출', '스크린골프'];
 
   D.ledAds = [
-    ['가온 폰 Z7', '접으면 반, 펴면 두 배', 0x0e1a3a, 0x6fd0ff], ['새빛은행', '내일을 밝히는 금융', 0x0a3d2c, 0xfff2a8],
-    ['하늘항공', '제주 특가 39,000원~', 0x0b4aa8, 0xffffff], ['미르 엔터', '별무리 NEW ALBUM', 0x3a0a3a, 0xff9be6],
-    ['달콤 사이다', '톡! 쏘는 한 모금', 0x06704a, 0xeaffd0], ['모아24', '삼각김밥 1+1', 0x4a2fc0, 0x8dffd9],
-    ['번개택배', '오늘 주문 오늘 도착', 0xffd21f, 0x1a1a1a], ['까치택시', '부르면 온다, 까치!', 0xff8a1f, 0x1c1c1c],
-    ['모두카', '10분 단위로 빌려 타요', 0x15c9a5, 0x0a2a2a], ['한울대학교', '2027학년도 신입생 모집', 0x7a1a1a, 0xffe9c2],
-    ['누리 증권', '오늘의 지수 ▲ 1.2%', 0x101418, 0x58ff9a], ['솔내 제과', '갓 구운 소금빵', 0x5a3a1c, 0xffe2b0],
-    ['빨리빨리 서울', '달려라, 오늘도!', 0x0e1220, 0xff5a6e], ['다온 가전', '바람이 다른 에어컨', 0xe9f4ff, 0x1a4a8a],
-    ['은하 뷰티', '반짝, 오늘의 나', 0xffd6e6, 0xb0206a], ['서울 야경 투어', '남산 전망 산책', 0x10102a, 0xffd27a]
+    ['삼성전자 갤럭시', '접으면 반, 펴면 두 배', 0x0e1a3a, 0x6fd0ff], ['KB국민은행', '내일을 밝히는 금융', 0x3a2a05, 0xffd24a],
+    ['대한항공', '제주 특가 39,000원~', 0x0b4aa8, 0xffffff], ['HYBE', 'NEW ALBUM 발매', 0x1a1a1a, 0xff9be6],
+    ['칠성사이다', '톡! 쏘는 한 모금', 0x06704a, 0xeaffd0], ['GS25', '삼각김밥 1+1', 0x16337a, 0x8dffd9],
+    ['CJ대한통운', '오늘 주문 오늘 도착', 0xffd21f, 0x1a1a1a], ['카카오T', '부르면 온다', 0xffe600, 0x1c1c1c],
+    ['쏘카', '10분 단위로 빌려 타요', 0x15c9a5, 0x0a2a2a], ['서울대학교', '2027학년도 신입생 모집', 0x7a1a1a, 0xffe9c2],
+    ['미래에셋증권', '오늘의 지수 ▲ 1.2%', 0x101418, 0x58ff9a], ['파리바게뜨', '갓 구운 소금빵', 0x0a2a6a, 0xffe2b0],
+    ['잠실 112', '달려라, 오늘도!', 0x0e1220, 0xff5a6e], ['LG전자 휘센', '바람이 다른 에어컨', 0xe9f4ff, 0x1a4a8a],
+    ['올리브영', '반짝, 오늘의 나', 0xdff5d0, 0x2a7a2a], ['서울 야경 투어', '남산 전망 산책', 0x10102a, 0xffd27a]
   ];
-  D.aptBrands = ['숲마루', '해담채', '한강뷰파크', '별내마을', '푸른채', '가온힐스', '은하수', '솔내타운'];
-  D.corp = ['가온', '새빛', '누리', '미르', '한울', '다온', '은하', '솔내', 'GAON', 'MIR', 'NURI', 'HANUL'];
+
+  D.aptBrands = ['래미안', '자이', '힐스테이트', '푸르지오', 'e편한세상', '롯데캐슬', '아이파크', '더샵'];
+  D.corp = ['삼성', 'LG', '현대', 'SK', '롯데', '신한', 'KB', '하나', '포스코', '한화', 'CJ', '네이버', 'SAMSUNG', 'LOTTE', 'HYUNDAI', 'NAVER'];
 
   // 차량 (전부 가상의 제조사·모델)
   D.vehicles = {
-    compact: { name: '가온 콩알', kind: 'car', len: 3.6, wid: 1.62, hgt: 1.5, wb: 2.35, maxSpd: 36, accel: 6.2, brake: 15, grip: 9.5, mass: 950, wheelR: 0.29 },
-    sedan: { name: '가온 솔바람', kind: 'car', len: 4.65, wid: 1.84, hgt: 1.44, wb: 2.75, maxSpd: 44, accel: 7.0, brake: 16, grip: 9.0, mass: 1400, wheelR: 0.33 },
-    suv: { name: '아람 마루', kind: 'car', len: 4.75, wid: 1.95, hgt: 1.74, wb: 2.8, maxSpd: 41, accel: 6.4, brake: 15, grip: 8.4, mass: 1850, wheelR: 0.38 },
-    sports: { name: '가온 혜성 GT', kind: 'car', len: 4.45, wid: 1.92, hgt: 1.22, wb: 2.6, maxSpd: 62, accel: 11.5, brake: 20, grip: 11.5, mass: 1350, wheelR: 0.34 },
-    taxi: { name: '까치택시', kind: 'car', taxi: true, len: 4.65, wid: 1.84, hgt: 1.5, wb: 2.75, maxSpd: 46, accel: 7.6, brake: 17, grip: 9.4, mass: 1450, wheelR: 0.33 },
-    evTaxi: { name: '여울 전기택시', kind: 'car', taxi: true, electric: true, regen: 2.3, len: 4.78, wid: 1.89, hgt: 1.66, wb: 2.95, maxSpd: 43, accel: 9.2, brake: 17.5, grip: 9.7, mass: 1770, wheelR: 0.34 },
+    compact: { name: '기아 모닝', kind: 'car', len: 3.6, wid: 1.62, hgt: 1.5, wb: 2.35, maxSpd: 36, accel: 6.2, brake: 15, grip: 9.5, mass: 950, wheelR: 0.29 },
+    sedan: { name: '현대 아반떼', kind: 'car', len: 4.65, wid: 1.84, hgt: 1.44, wb: 2.75, maxSpd: 44, accel: 7.0, brake: 16, grip: 9.0, mass: 1400, wheelR: 0.33 },
+    suv: { name: '현대 투싼', kind: 'car', len: 4.75, wid: 1.95, hgt: 1.74, wb: 2.8, maxSpd: 41, accel: 6.4, brake: 15, grip: 8.4, mass: 1850, wheelR: 0.38 },
+    sports: { name: '제네시스 G70', kind: 'car', len: 4.45, wid: 1.92, hgt: 1.22, wb: 2.6, maxSpd: 62, accel: 11.5, brake: 20, grip: 11.5, mass: 1350, wheelR: 0.34 },
+    taxi: { name: '쏘나타 택시', kind: 'car', taxi: true, len: 4.65, wid: 1.84, hgt: 1.5, wb: 2.75, maxSpd: 46, accel: 7.6, brake: 17, grip: 9.4, mass: 1450, wheelR: 0.33 },
+    evTaxi: { name: '아이오닉 5 택시', kind: 'car', taxi: true, electric: true, regen: 2.3, len: 4.78, wid: 1.89, hgt: 1.66, wb: 2.95, maxSpd: 43, accel: 9.2, brake: 17.5, grip: 9.7, mass: 1770, wheelR: 0.34 },
     police: { name: '순찰차', kind: 'car', len: 4.7, wid: 1.86, hgt: 1.5, wb: 2.78, maxSpd: 58, accel: 10.5, brake: 20, grip: 11, mass: 1600, wheelR: 0.34 },
-    truck: { name: '아람 짐꾼 1톤', kind: 'car', len: 5.2, wid: 1.8, hgt: 2.5, wb: 2.9, maxSpd: 34, accel: 5.2, brake: 13, grip: 8.0, mass: 2200, wheelR: 0.34 },
+    truck: { name: '현대 포터 1톤', kind: 'car', len: 5.2, wid: 1.8, hgt: 2.5, wb: 2.9, maxSpd: 34, accel: 5.2, brake: 13, grip: 8.0, mass: 2200, wheelR: 0.34 },
     bus: { name: '시내버스', kind: 'car', len: 10.8, wid: 2.5, hgt: 3.15, wb: 5.6, maxSpd: 26, accel: 3.4, brake: 11, grip: 7.5, mass: 9000, wheelR: 0.5 },
-    scooter: { name: '참새 스쿠터', kind: 'bike', len: 1.9, wid: 0.72, hgt: 1.15, wb: 1.3, maxSpd: 30, accel: 7.5, brake: 13, grip: 10.5, mass: 180, wheelR: 0.26 },
-    racer: { name: '혜성 RS', kind: 'car', len: 4.45, wid: 1.92, hgt: 1.22, wb: 2.6, maxSpd: 60, accel: 11, brake: 20, grip: 11.5, mass: 1350, wheelR: 0.34 }
+    scooter: { name: '혼다 PCX', kind: 'bike', len: 1.9, wid: 0.72, hgt: 1.15, wb: 1.3, maxSpd: 30, accel: 7.5, brake: 13, grip: 10.5, mass: 180, wheelR: 0.26 },
+    racer: { name: '아반떼 N', kind: 'car', len: 4.45, wid: 1.92, hgt: 1.22, wb: 2.6, maxSpd: 60, accel: 11, brake: 20, grip: 11.5, mass: 1350, wheelR: 0.34 }
   };
   D.paints = [0xf2f2f0, 0x1d1f24, 0x8a8f96, 0xc9ccd1, 0x23406e, 0x9b1f24, 0x2f6b4f, 0xe8d9b5, 0x4a4f57, 0xd9652a, 0x6b7a8a, 0x3a2f5a];
   D.racerPaints = [0xff3d6e, 0x2ee6c8, 0xffd21f, 0x7a5cff, 0xff8a1f, 0x3aa0ff];

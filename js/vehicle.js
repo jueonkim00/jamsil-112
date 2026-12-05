@@ -323,14 +323,14 @@
     const led = (key, no, name) => T.sign('h', key, (x, w, h) => { x.fillStyle = '#0a0b0d'; x.fillRect(0, 0, w, h); T.text(x, no, 44, h / 2, 76, 44, '#ffb52e', 900); T.text(x, name, 166, h / 2, 160, 30, '#ffb52e', 800); });
     V.rec = {
       police: T.plain('h', 'v_police', '경찰', '#1d4fb4', '#ffffff'),
-      taxi: T.plain('h', 'v_taxi', '까치택시', '#fff3d0', '#1b1b1b'),
+      taxi: T.plain('h', 'v_taxi', '서울택시', '#fff3d0', '#1b1b1b'),
       taxicap: T.plain('h', 'v_taxicap', '택시', '#ffd21f', '#1b1b1b'),
-      evTaxi: T.plain('h', 'v_yeoul', '여울 전기택시', '#e9ebd6', '#245c56'),
+      evTaxi: T.plain('h', 'v_yeoul', '전기택시', '#e9ebd6', '#245c56'),
       evCap: T.plain('h', 'v_yeoul_roof', '전기택시', '#d0f3d8', '#164b45'),
       deliv: T.sign('big', 'v_deliv', (x, w, h) => {
         x.fillStyle = '#ffd21f'; x.fillRect(0, 0, w, h);
         x.fillStyle = '#1b1b1b'; x.beginPath(); x.moveTo(86, 12); x.lineTo(40, 70); x.lineTo(68, 70); x.lineTo(50, 116); x.lineTo(104, 52); x.lineTo(74, 52); x.closePath(); x.fill();
-        T.text(x, '번개택배', 292, h * 0.44, 340, 78, '#1b1b1b', 900); T.text(x, '오늘 주문 오늘 도착', 292, h * 0.84, 330, 22, '#1b1b1b', 700);
+        T.text(x, 'CJ대한통운', 292, h * 0.44, 340, 78, '#1b1b1b', 900); T.text(x, '오늘 주문 오늘 도착', 292, h * 0.84, 330, 22, '#1b1b1b', 700);
       }),
       shuttleFront:led('v_shuttle_front','도심','서울광장'),
       shuttleRoute:T.plain('h','v_shuttle_route','서울역 → 숭례문 → 서울광장','#f6e6bc','#234944'),

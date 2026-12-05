@@ -386,7 +386,7 @@
   });
   T.storeBand = () => T.sign('wide', 'moa24', (x, w, h) => {
     rect(x, '#5536d4', 0, 0, w, h); rect(x, '#3fe0b5', 0, h - 12, w, 12); rect(x, '#ffffff', 0, 0, w, 5);
-    text(x, '모아24', 110, h * 0.44, 180, 44, '#ffffff', 900); x.fillStyle = '#3fe0b5'; x.beginPath(); x.arc(214, h * 0.42, 15, 0, 7); x.fill(); text(x, '24', 214, h * 0.42, 26, 17, '#3a1fb0', 900);
+    text(x, 'GS25', 110, h * 0.44, 180, 44, '#ffffff', 900); x.fillStyle = '#3fe0b5'; x.beginPath(); x.arc(214, h * 0.42, 15, 0, 7); x.fill(); text(x, '24', 214, h * 0.42, 26, 17, '#3a1fb0', 900);
     text(x, '언제나 열려 있는 동네 편의점', 372, h * 0.44, 250, 21, '#e8e2ff', 700);
   });
   T.stationSign = (st) => T.sign('h', 'st_' + st.name, (x, w, h) => {

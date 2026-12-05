@@ -214,7 +214,7 @@
         W.glow.push(sx, yy + 3, fz + fn * 0.8, 3.4, 205, 225, 255, 0); W.pool(g, sx, yy, fz + fn * 3, 9, 0xdde8ff, 190);
         for (const q of [-3.5, 0, 3.5]) W.parasol(g, sx + q, yy, fz + fn * 3.2, R.pick(W.PAL.parasol));
         C.addBox(x0, z0, x1, z1, yy, yy + 4);
-        C.pois.stores.push({ x: sx, z: fz + fn * 1.2, nx: 0, nz: fn, name: '모아24 한강공원점' });
+        C.pois.stores.push({ x: sx, z: fz + fn * 1.2, nx: 0, nz: fn, name: 'GS25 한강공원점' });
       }
       C.pois.landmarks.push({ x, z, name: sgn < 0 ? '한강공원 북쪽 주차장' : '한강공원 남쪽 주차장' });
     }

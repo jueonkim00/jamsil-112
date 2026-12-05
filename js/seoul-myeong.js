@@ -38,7 +38,7 @@
     return result;
   }
   function guide(x,z,to='photo'){
-    if(to==='store')return '삼일대로 쪽 보라색 모아24';
+    if(to==='store')return '삼일대로 쪽 GS25';
     if(x>835&&z>156)return '편의점에서 북쪽으로 · 회관 모퉁이에서 왼쪽';
     if(x>780)return '가톨릭회관 뒤편 벽돌길을 따라 직진';
     return '파란 차양 아래 볕담사진관 인화 창구';
@@ -187,7 +187,7 @@
   function build(store){
     points[0]=[store.x,store.z];shop.y=C.groundY(shop.x,shop.z);
     lane();storeFront(store);photoFront();
-    waypost(839.5,151.7,.38,.925,'← 볕담사진관','가톨릭회관 뒤편','모아24 →');
-    waypost(782.8,156.1,.990,-.141,'볕담사진관 ↗','파란 차양 · 인화 창구','모아24 ←');
+    waypost(839.5,151.7,.38,.925,'← 볕담사진관','가톨릭회관 뒤편','GS25 →');
+    waypost(782.8,156.1,.990,-.141,'볕담사진관 ↗','파란 차양 · 인화 창구','GS25 ←');
   }
 })();
