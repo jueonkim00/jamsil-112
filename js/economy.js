@@ -34,9 +34,16 @@
 
   // ---------- 저장 ----------
   Ec.hasSave = () => { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } };
-  Ec.save = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, money: M.money, bank: Ec.bank, priors: Cb ? Cb.priors : 0, pts: Ec.pts, irr: Ec.irr, outfit })); dirty = false; } catch (e) { } };
+  Ec.save = () => {
+    if (!Ec.started || SG.app.state !== 'play') return;
+    try {
+      const v = Pl.veh, o = { v: 1, money: M.money, bank: Ec.bank, priors: Cb ? Cb.priors : 0, pts: Ec.pts, irr: Ec.irr, outfit, pos: { x: v ? v.x : Pl.x, z: v ? v.z : Pl.z, yaw: v ? v.yaw : Pl.yaw } };
+      if (v && !v.dead) o.veh = { type: v.type, gps: !!v.gps, stolen: !!v.stolen };
+      localStorage.setItem(KEY, JSON.stringify(o)); dirty = false;
+    } catch (e) { }
+  };
   Ec.load = () => {
-    try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s) return false; M.money = Math.max(0, +s.money || 0); Ec.bank = Math.max(0, +s.bank || 0); Ec.pts = +s.pts || 0; Ec.irr = !!s.irr; if (Cb) Cb.priors = s.priors | 0; setOutfit((s.outfit | 0) % OUTFITS.length, true); return true; } catch (e) { return false; }
+    try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s) return false; M.money = Math.max(0, +s.money || 0); Ec.bank = Math.max(0, +s.bank || 0); Ec.pts = +s.pts || 0; Ec.irr = !!s.irr; if (Cb) Cb.priors = s.priors | 0; setOutfit((s.outfit | 0) % OUTFITS.length, true); Ec.pos = s.pos || null; Ec.posVeh = s.veh || null; return true; } catch (e) { return false; }
   };
   Ec.reset = () => { try { localStorage.removeItem(KEY); } catch (e) { } };
 
@@ -125,7 +132,15 @@
     Pl = SG.player; H = SG.hud; I = SG.input; M = SG.missions; Po = SG.police; Cb = SG.combat; P = SG.people;
     M.bank = 0;
     M.hasSave = Ec.hasSave;
-    M.begin = cont => { if (cont) Ec.load(); else { Ec.bank = 0; Ec.pts = 0; Ec.irr = false; } };
+    M.begin = cont => {
+      Ec.started = true;
+      if (cont) Ec.load(); else { Ec.bank = 0; Ec.pts = 0; Ec.irr = false; Ec.pos = null; }
+      const p = Ec.pos, pv = Ec.posVeh; Ec.pos = Ec.posVeh = null;
+      if (cont && p && isFinite(p.x) && isFinite(p.z)) Pl.teleport(p.x, p.z, p.yaw || 0, () => {
+        if (!pv || !V.spawn) return;
+        const v = V.spawn(pv.type, p.x, p.z, p.yaw || 0, {}); if (!v) return; v.gps = pv.gps; v.stolen = pv.stolen; Pl.enter(v);
+      });
+    };
     const rep = Po.report;
     Po.report = function (kind, amount, x, z) {
       const lv = Po.level; rep.call(this, kind, amount, x, z);
@@ -139,7 +154,9 @@
     }
     const el = document.createElement('div'); el.id = 'econ'; el.style.cssText = 'position:fixed;right:24px;bottom:104px;z-index:6;font:700 12.5px system-ui,sans-serif;color:#e8eef5;text-align:right;text-shadow:0 1px 3px #000;pointer-events:none;line-height:1.5;display:none';
     document.body.appendChild(el); Ec.el = el;
-    window.addEventListener('beforeunload', () => { if (dirty || Ec.hasSave()) Ec.save(); });
+    window.addEventListener('beforeunload', () => { if (Ec.started) Ec.save(); });
+    const rs = document.getElementById('pResume');
+    if (rs) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'pSave'; b.textContent = '저장하고 메뉴로'; rs.after(b); b.onclick = () => { Ec.save(); b.textContent = '저장 중…'; setTimeout(() => location.reload(), 150); }; }
     setOutfit(0, true);
   };
   function setOutfit(i, quiet) {
