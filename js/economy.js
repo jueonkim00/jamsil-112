@@ -172,7 +172,68 @@
     const rs = document.getElementById('pResume');
     if (rs) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'pSave'; b.textContent = '저장하고 메뉴로'; rs.after(b); b.onclick = () => { Ec.save(); b.textContent = '저장 중…'; setTimeout(() => location.reload(), 150); }; }
     setOutfit(0, true);
+    M.setWaypoint = (x, z, name, r) => Ec.setTarget(x, z, name, r);
+    const nav0 = M.nav; M.nav = function () { if (Ec.target) { const e = document.getElementById('jamsilNav'); if (e) e.style.display = 'none'; return; } nav0.call(M); };
+    const chip = document.createElement('div'); chip.id = 'navchip'; chip.style.cssText = 'position:fixed;left:24px;bottom:236px;z-index:6;display:none;padding:8px 14px;border-radius:10px;background:rgba(10,16,26,.72);color:#fff;font:700 14px system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none;max-width:260px;line-height:1.4';
+    document.body.appendChild(chip); Ec.chip = chip;
+    initFacilityUI();
   };
+
+  // ---------- 시설 찾기 · 길안내 ----------
+  const dist2 = (x, z) => hyp(x - Pl.x, z - Pl.z);
+  const dtxt = d => d >= 1000 ? (d / 1000).toFixed(1) + 'km' : Math.round(d) + 'm';
+  function facilities() {
+    const L = [];
+    for (const s of Ec.stores) { const p = wp(s, 0, 3.4); L.push({ g: '편의점', n: s.brand + ' 편의점', x: p[0], z: p[1] }); }
+    for (const a of Ec.atms) { const p = [a.x + a.s.fx * 1.4, a.z + a.s.fz * 1.4], st = a.s.brand; L.push({ g: 'ATM', n: 'ATM · ' + (st ? st + ' 옆' : '길가'), x: p[0], z: p[1] }); }
+    for (const h of Ec.homes) L.push({ g: '집', n: HOMES[h.hi].name + (Ec.owned[h.hi] ? ' (내 집)' : ' · ' + won(HOMES[h.hi].price)), x: h.door.x, z: h.door.z });
+    if (Ec.garage) L.push({ g: '차량 서비스', n: '스피드 카센터 (GPS 제거)', x: Ec.garage.zone.x, z: Ec.garage.zone.z });
+    if (Ec.fence) L.push({ g: '차량 서비스', n: '중고차 매입소 (장물)', x: Ec.fence.zone.x, z: Ec.fence.zone.z });
+    L.forEach((f, i) => { f.id = i; f.d = dist2(f.x, f.z); });
+    return L;
+  }
+  function fillFac(sel) {
+    const keep = sel.value, L = facilities().sort((a, b) => a.d - b.d); Ec.fac = L;
+    sel.textContent = ''; const o0 = document.createElement('option'); o0.value = ''; o0.textContent = '시설 찾기'; sel.appendChild(o0);
+    for (const g of ['ATM', '편의점', '집', '차량 서비스']) {
+      const og = document.createElement('optgroup'); og.label = g;
+      for (const f of L) if (f.g === g) { const o = document.createElement('option'); o.value = String(f.id); o.textContent = f.n + ' · ' + dtxt(f.d); og.appendChild(o); }
+      sel.appendChild(og);
+    }
+    sel.value = keep;
+  }
+  function initFacilityUI() {
+    const pl = document.getElementById('mapplace'); if (!pl) return;
+    const sel = document.createElement('select'); sel.id = 'mapfac'; sel.setAttribute('aria-label', '시설 찾기');
+    sel.style.cssText = 'border:1px solid #59667a;background:#1b2738;color:#fff;padding:6px 10px;border-radius:5px;cursor:pointer';
+    pl.after(sel); fillFac(sel);
+    sel.addEventListener('mousedown', () => fillFac(sel)); sel.addEventListener('focus', () => fillFac(sel));
+    sel.onchange = () => { const f = (Ec.fac || []).find(q => String(q.id) === sel.value); if (!f) return; pl.value = ''; Ec.setTarget(f.x, f.z, f.n.replace(/ · ₩.*$/, ''), 7); sfx('ui'); if (H) H.toast('길안내 시작 · ' + f.n.replace(/ · ₩.*$/, ''), 'ok'); };
+    setInterval(() => { const bm = document.getElementById('bigmap'); if (bm && bm.classList.contains('show') && document.activeElement !== sel && SG.app.state === 'play') fillFac(sel); }, 900);
+  }
+  let routeT = -9, lastDrive = null;
+  Ec.setTarget = (x, z, name, radius) => {
+    if (x == null) { Ec.target = null; M.way = null; M.target = null; M.gps = []; M.gpsGuide = null; const s = document.getElementById('mapfac'); if (s) s.value = ''; if (Ec.chip) Ec.chip.style.display = 'none'; return; }
+    Ec.target = { x, z, name: name || '목적지', radius: radius || 7 };
+    M.way = { x, z, name: Ec.target.name, radius: Ec.target.radius }; M.target = M.way; M.gpsCol = '#ffffff'; routeT = -9;
+  };
+  function routeTo(tx, tz) {
+    const start = [Pl.x, Pl.z], end = [tx, tz];
+    try {
+      if (dist2(tx, tz) < 25) return [start, end];
+      if (Pl.veh) { const r = C.drivingDirections(Pl.x, Pl.z, tx, tz, Pl.y); const last = r.points[r.points.length - 1]; return r.kind === 'complete' ? [start, ...r.points, end] : (last ? [start, ...r.points] : [start, end]); }
+      const p = C.routePoints(Pl.x, Pl.z, tx, tz, Pl.y); return p.length ? [start, ...p, end] : [start, end];
+    } catch (e) { return [start, end]; }
+  }
+  function navTick(t) {
+    const tg = Ec.target, chip = Ec.chip; if (!tg) return;
+    const d = dist2(tg.x, tg.z);
+    if (d < tg.radius) { H.banner('도착', tg.name, 2.4, '#3fe0b5'); Ec.setTarget(null); return; }
+    if (t - routeT > (Pl.veh ? 0.6 : 1.0) || lastDrive !== !!Pl.veh) { routeT = t; lastDrive = !!Pl.veh; M.gps = routeTo(tg.x, tg.z); }
+    let nx = tg.x, nz = tg.z; const g = M.gps; if (g && g.length > 1) for (let i = 1; i < g.length; i++) if (hyp(g[i][0] - Pl.x, g[i][1] - Pl.z) > 14) { nx = g[i][0]; nz = g[i][1]; break; }
+    const cam = G.cam, dx = nx - Pl.x, dz = nz - Pl.z, fx = cam.tx - cam.x, fz = cam.tz - cam.z, ang = Math.atan2(dx * fz - dz * fx, dx * fx + dz * fz), ar = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8];
+    chip.style.display = 'block'; chip.innerHTML = '<span style="font-size:22px;margin-right:8px">' + ar + '</span><span style="font-weight:500;font-size:12.5px;color:#cfd8e3">길안내 중 · 지도에서 우클릭하면 해제</span>';
+  }
   function setOutfit(i, quiet) {
     outfit = i; const col = P && P.col, o = OUTFITS[i]; if (!Pl || !col) return;
     Pl.cs = col(o[0]); Pl.cp = col(o[1]); if (!quiet) { sfx('door'); if (H) H.toast('옷을 갈아입었다', 'ok'); }
@@ -256,6 +317,7 @@
     if (v && v.gps) { if (Po.level > 0) Po.knowT = t + 3; else if (t > gpsT) { gpsT = t + 22; Po.report('gps', 14); } } else gpsT = Math.max(gpsT, t + 4);
     // 옷 갈아입기
     if (!modal && !Pl.veh && !(Cb && Cb.screen) && I.hit('KeyY')) setOutfit((outfit + 1) % OUTFITS.length);
+    navTick(t);
     // 상호작용
     let tip = '', act = null;
     if (!modal && !(Cb && Cb.screen) && !Pl.tp) {
