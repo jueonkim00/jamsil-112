@@ -92,6 +92,20 @@
   #tbtns { display: flex; flex-wrap: wrap; gap: 10px; }
   #tbtns .btn { width: auto; padding: 12px 26px; border-radius: 5px; background: #22313a; }
   #tbtns .btn.pri { background: #ffcb80; color: #272016; } #tbtns .btn:hover { filter: brightness(1.1); }
+
+  #tlogin { position: absolute; top: 3vh; right: 4vw; font-size: 13px; color: #c9d3de; border: 1px solid rgba(255,255,255,.28); border-radius: 8px; padding: 7px 14px; background: rgba(9,17,24,.45); }
+  #tmenu { position: absolute; right: 8vw; top: 50%; transform: translateY(-50%); width: min(300px, 84vw); display: flex; flex-direction: column; gap: 10px; font-family: system-ui, sans-serif; }
+  #tmenu .ti2 { padding: 13px 18px; border-radius: 8px; background: rgba(12,20,28,.72); border: 1px solid rgba(255,255,255,.2); color: #eef2f6; font-size: 17px; font-weight: 800; cursor: pointer; user-select: none; }
+  #tmenu .ti2.sel { background: #ffcb80; border-color: #ffcb80; color: #272016; }
+  #tmenu .tpanel { padding: 16px 18px; border-radius: 10px; background: rgba(12,20,28,.82); border: 1px solid rgba(255,255,255,.2); color: #dfe7ee; font-size: 13.5px; line-height: 1.75; max-height: 70vh; overflow: auto; }
+  #tmenu .tpanel h3 { margin: 0 0 8px; font-size: 17px; color: #ffcf8e; }
+  #tmenu .tpanel kbd { display: inline-block; min-width: 54px; margin-right: 8px; font: 700 12px monospace; color: #fff3dc; }
+  #tmenu .tpanel a { color: #ffcf8e; }
+  #tload { position: absolute; inset: 0; background: #0b0d14; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  #tload.on { opacity: 1; pointer-events: auto; }
+  #tload .logo { font-size: 48px; font-weight: 950; letter-spacing: -.08em; } #tload .logo b { color: #fff9eb; } #tload .logo i { color: #ffbd6b; }
+  #tloadbar { width: 220px; height: 5px; background: #222a38; border-radius: 3px; margin-top: 16px; overflow: hidden; } #tloadbar div { height: 100%; width: 0; background: #ffbd6b; transition: width .75s linear; }
+  #tload.on #tloadbar div { width: 100%; }
   #titlekeys { position: absolute; bottom: 5vh; display: flex; gap: 8px 18px; flex-wrap: wrap; color: #eee; font-size: 13px; }
   #titlekeys b, #maphelp b { font: 700 12px monospace; color: #fff3dc; margin-right: 4px; }
   #maphead { position: absolute; top: 12px; left: 3%; right: 3%; text-align: center; }
@@ -445,10 +459,11 @@
 <div id="title" class="ov">
   <div id="tsub">JAMSIL OPEN WORLD</div>
   <h1 class="logo"><b>잠실</b> <i>112</i></h1>
-  <p id="thelp">잠실에서 시작하는 오픈월드.<br>신호를 지키거나, 어기고 경찰을 따돌려 보세요. (프로토타입)</p>
-  <div id="tbtns"><button class="btn hide" id="tCont">이어하기</button><button class="btn pri" id="tStart">새로 시작</button></div>
+  <div id="tbtns" style="display:none"><button class="btn hide" id="tCont">이어하기</button><button class="btn pri" id="tStart">새로 시작</button></div>
   <div id="viewname"></div>
-  <div class="mapcredit">엔진 원작: 「빨리빨리 서울」 ep08 (wonjangcloud9/ai-game-battle) 포크 · 지도 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL · 지형 AWS Terrarium</div>
+  <div id="tlogin">로그인 (준비 중)</div>
+  <div id="tmenu"></div>
+  <div id="tload"><div class="logo"><b>잠실</b> <i>112</i></div><div id="tloadbar"><div></div></div></div>
 </div>
 <div id="jamsilNav" style="position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(10,14,24,.55);color:#fff;font:600 14px system-ui,sans-serif;pointer-events:none;z-index:5;display:none"></div>
 <div id="loading"><div class="logo" style="font-size:48px"><b>잠실</b> <i>112</i></div><div id="loadwrap"><div id="loadbar"></div></div><div id="loadtxt">준비 중…</div><div id="loadtip"></div></div>
@@ -467,6 +482,7 @@
 <script src="js/player.js"></script>
 <script src="js/police.js"></script>
 <script src="js/combat.js"></script>
+<script src="js/titlemenu.js"></script>
 <script src="js/game-stub.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/audio.js"></script>

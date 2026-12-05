@@ -148,7 +148,6 @@
     if (A.state === 'title') {
       A.t += dt; E.real += dt; E.apply(); titleCam(dt);
       if (SG.traffic) SG.traffic.update(dt); if (SG.people) SG.people.update(dt); if (SG.veh) SG.veh.update(dt);
-      if (I.hit('Enter') || I.hit('Space')) A.start(!!(SG.missions && SG.missions.hasSave && SG.missions.hasSave()));
     } else if (A.state === 'play') {
       if (((I.hit('Escape') && performance.now() > (I.escMute || 0)) || I.hit('KeyP')) && (A.paused || !SG.hud.modal())) {
         A.setPause(!A.paused);
