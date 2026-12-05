@@ -23,18 +23,26 @@
   Cb.init = function () {
     Pl = SG.player; P = SG.people; Po = SG.police; H = SG.hud; I = SG.input;
     for (const id of ['xhair', 'gunhud', 'chasehud', 'medcards', 'arrest', 'arrestList', 'arrestSum']) el[id] = $(id);
-    let g = new SG.GB(128);
-    g.lay(0, 0, 0).c(0x20242a, 0).box(-0.03, -0.04, 0, 0.03, 0.05, 0.26, 63).box(-0.026, -0.13, -0.01, 0.026, -0.04, 0.07, 63);
-    g.c(0x6b7078, 0).box(-0.032, 0.03, 0.02, 0.032, 0.052, 0.25, 63);
+    let g = new SG.GB(256);   // 권총 (+z 가 총구, 원점 = 쥐는 손)
+    g.lay(0, 0, 0).c(0x3a3f47, 0).box(-0.022, 0.0, -0.07, 0.022, 0.058, 0.2, 63);                   // 슬라이드
+    g.c(0x23262c, 0).box(-0.019, -0.026, -0.05, 0.019, 0.0, 0.17, 63);                               // 프레임
+    g.c(0x16181c, 0).beam(0, -0.02, -0.03, 0, -0.15, -0.07, 0.027);                                  // 기울어진 손잡이
+    g.c(0x0b0c0e, 0).box(-0.009, 0.018, 0.2, 0.009, 0.044, 0.225, 63);                               // 총구
+    g.c(0x101113, 0).box(-0.004, 0.058, 0.17, 0.004, 0.07, 0.185, 63).box(-0.008, 0.058, -0.07, 0.008, 0.07, -0.055, 63);
     Cb.mGun = G.mesh('c_gun', g.bake(), { cap: 48 });
     g = new SG.GB(192);
     g.lay(0, 0, 0).c(0x16181c, 0).box(-0.035, -0.06, -0.15, 0.035, 0.06, 0.62, 63).box(-0.03, -0.2, 0.1, 0.03, -0.06, 0.2, 63).box(-0.04, -0.02, -0.3, 0.04, 0.07, -0.15, 63);
     Cb.mRifle = G.mesh('c_rifle', g.bake(), { cap: 24 });
     const css = document.createElement('style');
-    css.textContent = '#hurt{position:fixed;inset:0;pointer-events:none;z-index:29;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(190,20,20,.55) 100%);opacity:0;transition:opacity .35s}#hpbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:240px;height:9px;border-radius:5px;background:rgba(0,0,0,.55);z-index:30;overflow:hidden;pointer-events:none}#hpbar i{display:block;height:100%;background:linear-gradient(90deg,#e5484d,#f0b23c,#7ad07a)}#hitm{position:fixed;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;z-index:31;pointer-events:none;opacity:0;transition:opacity .15s}#hitm:before,#hitm:after{content:"";position:absolute;left:14px;top:2px;width:2px;height:26px;background:#fff;transform:rotate(45deg);box-shadow:0 0 3px #000}#hitm:after{transform:rotate(-45deg)}#hitm.on{opacity:1;transition:none}#arrestBtns{display:flex;flex-direction:column;gap:8px}#arrestBtns button{padding:11px 13px;border:0;border-radius:10px;background:#2b3444;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer;text-align:left}#arrestBtns button:hover{background:#3b82f6}#arrestBtns button small{display:block;font-weight:400;opacity:.65;font-size:11px;margin-top:2px}#arrestBtns button[disabled]{opacity:.35;cursor:default}#arrestBtns button[disabled]:hover{background:#2b3444}';
+    css.textContent = '#hurt{position:fixed;inset:0;pointer-events:none;z-index:29;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(190,20,20,.55) 100%);opacity:0;transition:opacity .35s}#hpbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:240px;height:9px;border-radius:5px;background:rgba(0,0,0,.55);z-index:30;overflow:hidden;pointer-events:none}#hpbar i{display:block;height:100%;background:linear-gradient(90deg,#e5484d,#f0b23c,#7ad07a)}#hitm{position:fixed;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;z-index:31;pointer-events:none;opacity:0;transition:opacity .15s}#hitm:before,#hitm:after{content:"";position:absolute;left:14px;top:2px;width:2px;height:26px;background:#fff;transform:rotate(45deg);box-shadow:0 0 3px #000}#hitm:after{transform:rotate(-45deg)}#hitm.on{opacity:1;transition:none}#arrestBtns{display:flex;flex-direction:column;gap:8px}#arrestBtns button{padding:11px 13px;border:0;border-radius:10px;background:#2b3444;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer;text-align:left}#arrestBtns button:hover{background:#3b82f6}#arrestBtns button small{display:block;font-weight:400;opacity:.65;font-size:11px;margin-top:2px}#arrestBtns kbd{display:inline-block;min-width:22px;margin-right:9px;padding:1px 6px;border-radius:5px;background:#0d1117;color:#8fb7ff;font:700 13px system-ui;text-align:center}#arrestBtns button[disabled]{opacity:.35;cursor:default}#arrestBtns button[disabled]:hover{background:#2b3444}';
     document.head.appendChild(css);
     document.body.insertAdjacentHTML('beforeend', '<div id="hurt"></div><div id="hpbar" class="hide"><i></i></div><div id="hitm"></div>');
-    for (const id of ['hurt', 'hpbar', 'hitm', 'arrestBtns']) el[id] = $(id);
+    const rows = [['W A S D', '이동'], ['Shift', '달리기'], ['Space', '점프 / 차량 핸드브레이크'], ['F', '차량 타기 · 내리기'], ['H', '경적'], ['C', '시점 전환'], ['마우스', '시점 (화면 클릭하면 마우스 잠금)'], ['M', '지도'], ['N', '라디오 채널'], ['P · Esc', '일시정지'], ['Q', '권총 꺼내기 · 집어넣기'], ['우클릭', '조준'], ['좌클릭', '발사'], ['R', '장전 (차량에서는 도로 복귀)'], ['K', '이 창 열기 · 닫기']];
+    document.body.insertAdjacentHTML('beforeend', '<div id="khint">K 조작키</div><div id="keyhelp" class="hide"><b>조작키</b><table>' + rows.map(r => '<tr><td><kbd>' + r[0] + '</kbd></td><td>' + r[1] + '</td></tr>').join('') + '</table><small>체포되면 1~4 숫자키로 선택 · K 로 닫기</small></div>');
+    const css2 = document.createElement('style');
+    css2.textContent = '#khint{position:fixed;left:16px;top:16px;z-index:30;padding:4px 10px;border-radius:999px;background:rgba(10,12,18,.62);color:#cfd8e6;font:600 12px system-ui;pointer-events:none}#keyhelp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:55;width:min(420px,90vw);padding:18px 22px;border-radius:14px;background:rgba(12,16,24,.94);color:#eee;font:14px system-ui;box-shadow:0 18px 60px #000;pointer-events:none}#keyhelp b{font-size:17px;display:block;margin-bottom:8px}#keyhelp table{width:100%;border-collapse:collapse}#keyhelp td{padding:4px 0}#keyhelp td:first-child{width:38%}#keyhelp kbd{padding:2px 8px;border-radius:5px;background:#252c3a;color:#8fb7ff;font:700 12px system-ui}#keyhelp small{display:block;margin-top:10px;opacity:.55;font-size:11px}';
+    document.head.appendChild(css2);
+    for (const id of ['hurt', 'hpbar', 'hitm', 'arrestBtns', 'keyhelp', 'khint']) el[id] = $(id);
     g = new SG.GB(256);   // 1인칭 뷰모델 (+z 가 총구)
     g.lay(0, 0, 0).c(0x15171b, 0).box(-0.02, -0.17, -0.1, 0.02, -0.01, 0.0, 63);                   // 손잡이
     g.c(0x4a505b, 0).box(-0.024, -0.02, -0.12, 0.024, 0.04, 0.34, 63);                              // 슬라이드
@@ -409,8 +417,9 @@
     el.arrestList.innerHTML = html;
     el.arrestSum.innerHTML = (A.wounded ? '<small style="opacity:.8;margin:0 0 8px">총상으로 쓰러져 제압되었습니다 · 병원 치료 후 송치</small>' : '') + '<b>선고</b> ' + fmtYears(A.years) + (A.fine ? ' · 벌금·범칙금 ' + won(A.fine) : '') + (Cb.priors ? ' <small style="display:inline">· 전과 ' + Cb.priors + '범</small>' : '') + (A.note ? '<small style="opacity:.9;color:#ffb36b">' + A.note + '</small>' : '') + '<small>' + (A.years >= 30 ? '병합 가중 상한 30년 · ' : '') + '게임 속 가상 판결이며 실제 법과 형량은 다를 수 있음</small>';
     const money = M ? M.money : 0, bail = Math.floor(money * 0.8 / 100) * 100, bt = [];
-    const btn = (id, t1, t2, dis) => '<button data-a="' + id + '"' + (dis ? ' disabled' : '') + '>' + t1 + '<small>' + t2 + '</small></button>';
-    bt.push(btn('serve', A.years > 0 ? '수감 · ' + fmtYears(A.years) : '훈방 · 벌금 납부 후 석방', A.years > 0 ? '교도소에서 형 집행 · 모범수는 가석방으로 감형될 수 있음 (Enter)' : '전과 기록이 남음 (Enter)'));
+    const KEYN = { serve: 1, bail: 2, appeal: 3, escape: 4 };
+    const btn = (id, t1, t2, dis) => '<button data-a="' + id + '"' + (dis ? ' disabled' : '') + '><kbd>' + KEYN[id] + '</kbd>' + t1 + '<small>' + t2 + '</small></button>';
+    bt.push(btn('serve', A.years > 0 ? '수감 · ' + fmtYears(A.years) : '훈방 · 벌금 납부 후 석방', A.years > 0 ? '교도소에서 형 집행 · 모범수는 가석방으로 감형될 수 있음 (Enter 또는 1)' : '전과 기록이 남음 (Enter 또는 1)'));
     if (A.years > 0) bt.push(btn('bail', '보석 신청 · ' + won(bail), res.death || A.years > 8 ? '중대 범죄는 보석이 허가되지 않음' : '보증금을 내고 재판 전 즉시 석방 · 전과 기록', res.death || A.years > 8 || bail <= 0));
     if (A.years > 0) bt.push(btn('appeal', '항소', A.appealed ? '이미 항소함' : '감형 40% · 기각 40% · 가중 20%', A.appealed));
     if (A.years >= 3) bt.push(btn('escape', '탈옥 시도', A.escTried ? '이미 시도함' : '성공 25% · 실패하면 형량 +2년 · 성공해도 수배 상태로 시작', A.escTried));
@@ -449,13 +458,18 @@
     const msg = mode === 'escape' ? ['탈옥 성공!', '수배 상태로 풀려났습니다 · 전과 ' + Cb.priors + '범'] : mode === 'bail' ? ['보석으로 석방', '재판은 계속됩니다 · 전과 ' + Cb.priors + '범'] : [yrs > 0 ? '석방되었습니다' : '훈방', (yrs > 0 ? '게임 속 ' + fmtYears(yrs).replace('징역 ', '') + ' 복역' : '벌금 납부') + (note ? ' · ' + note : '') + ' · 전과 ' + Cb.priors + '범'];
     Pl.teleport(s.x, s.z, s.yaw || 0, () => { if (H) H.banner(msg[0], msg[1], 4, mode === 'escape' ? '#ff8a5a' : '#8fb7ff'); if (mode === 'escape') Po.report('gun', 70); });
   }
-  Cb.keyArrest = function () { if (Cb.screen && Cb.A && !Cb.A.busy && (I.hit('Enter') || I.hit('NumpadEnter'))) serve(); };
+  Cb.keyArrest = function () {
+    if (!Cb.screen || !Cb.A || Cb.A.busy) return;
+    const map = { Digit1: 'serve', Numpad1: 'serve', Enter: 'serve', NumpadEnter: 'serve', Digit2: 'bail', Numpad2: 'bail', Digit3: 'appeal', Numpad3: 'appeal', Digit4: 'escape', Numpad4: 'escape' };
+    for (const k in map) if (I.hit(k)) { const b = el.arrestBtns.querySelector('button[data-a=' + map[k] + ']'); if (b && !b.disabled) { arrestAct(map[k]); return; } }
+  };
 
   // ---------- 매 프레임 ----------
   Cb.update = function (dt, last) {
     if (!last) { Cb.acc = (Cb.acc || 0) + dt; return; } dt += Cb.acc || 0; Cb.acc = 0;
     if (SG.app.state !== 'play' || !Pl) return;
     const t = SG.app.t;
+    if (I.hit('KeyK') && !(H && H.modal())) el.keyhelp.classList.toggle('hide');
     if (Cb.screen) { Cb.keyArrest(); return; }
     if (Cb.hp < 100 && t - Cb.hpT > 8) Cb.hp = Math.min(100, Cb.hp + 4 * dt);
     Cb.hurtT = Math.max(0, Cb.hurtT - dt);
@@ -502,7 +516,10 @@
     }
     // 플레이어 총
     const vm = Cb.armed && !Pl.veh && !Pl.tp && !Cb.screen;
-    if (vm && Cb.aimK < 0.5) heldGun(Pl.x, Pl.y, Pl.z, Pl.yaw, false);
+    if (vm && Cb.aimK < 0.5) {   // 뻗은 오른손 끝에 쥔 권총
+      const cy = Math.cos(Pl.yaw), sy2 = Math.sin(Pl.yaw), kb = Cb.kick * 0.06;
+      G.draw(Cb.mGun, Pl.x + cy * 0.245 + sy2 * (0.55 - kb), Pl.y + 1.36, Pl.z - sy2 * 0.245 + cy * (0.55 - kb), Pl.yaw, 0.05 * Cb.kick, 0, 1.8, 1.8, 1.8, 1, 1, 1, 1);
+    }
     if (vm && Cb.aimK > 0.3) {   // 조준하면 화면에 큼직한 1인칭 총이 보인다
       let fx = cam.tx - cam.x, fy = cam.ty - cam.y, fz = cam.tz - cam.z; const fl = hyp(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
       const rx = -fz, rz = fx, rl = hyp(rx, rz) || 1, r0 = rx / rl, r1 = rz / rl, ux = -fx * fy / rl, uy = rl, uz = -fz * fy / rl, k = Cb.aimK, kk = Cb.kick, rl2 = Cb.reload > 0 ? 0.12 : 0;

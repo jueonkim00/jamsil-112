@@ -96,6 +96,7 @@
     if (pose === 1) { la = lb = -1.05; aa = ab = -0.95; ls = 0.62; bob = 0; }
     else if (pose === 2) { ab = -2.75 + Math.sin(t * 9) * 0.28; aa = 0.05; }
     else if (pose === 3) { aa = ab = -2.7 + Math.sin(t * 22) * 0.12; ra = 0.3; }
+    else if (pose === 10) { aa = -1.5; ab = -0.35; ra = 0.02; }
     else if (pose === 9) { aa = ab = -1.5; ra = 0.02; }
     else if (pose >= 4 && pose <= 8) { aa = ab = -1.15; }
     const ty = hip - 0.02 + bob;
