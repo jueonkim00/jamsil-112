@@ -8,7 +8,7 @@
   function render() {
     root.textContent = '';
     if (mode === 'main') {
-      ITEMS.forEach((n, i) => { const d = el('div', 'ti2' + (i === sel ? ' sel' : ''), n); d.onmouseenter = () => { sel = i; render(); }; d.onclick = () => act(i); root.appendChild(d); });
+      ITEMS.forEach((n, i) => { const d = el('div', 'ti2' + (i === sel ? ' sel' : ''), n); d.onmouseenter = () => { sel = i; for (const x of root.children) x.classList.toggle('sel', x === d); }; d.onclick = () => act(i); root.appendChild(d); });
       return;
     }
     const p = el('div', 'tpanel');
