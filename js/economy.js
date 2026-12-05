@@ -208,14 +208,23 @@
     sel.style.cssText = 'border:1px solid #59667a;background:#1b2738;color:#fff;padding:6px 10px;border-radius:5px;cursor:pointer';
     pl.after(sel); fillFac(sel);
     sel.addEventListener('mousedown', () => fillFac(sel)); sel.addEventListener('focus', () => fillFac(sel));
-    sel.onchange = () => { const f = (Ec.fac || []).find(q => String(q.id) === sel.value); if (!f) return; pl.value = ''; Ec.setTarget(f.x, f.z, f.n.replace(/ · ₩.*$/, ''), 7); sfx('ui'); if (H) H.toast('길안내 시작 · ' + f.n.replace(/ · ₩.*$/, ''), 'ok'); };
+    sel.onchange = () => { const f = (Ec.fac || []).find(q => String(q.id) === sel.value); if (!f) return; pl.value = ''; Ec.pick(f.x, f.z, f.n.replace(/ · ₩.*$/, ''), 7); sfx('ui'); };
+    const go = document.createElement('button'); go.id = 'mapnavgo'; go.textContent = '길안내 시작';
+    go.style.cssText = 'border:1px solid #59667a;background:#2a5fd0;color:#fff;padding:6px 14px;border-radius:5px;cursor:pointer;font-weight:750';
+    sel.after(go); Ec.goBtn = go;
+    go.addEventListener('click', () => {
+      if (Ec.target) { Ec.setTarget(null); Ec.picked = null; sel.value = ''; pl.value = ''; go.textContent = '길안내 시작'; H.toast('길안내를 해제했습니다', 'ok'); return; }
+      if (!Ec.picked) { H.toast('목적지를 먼저 고르세요', 'bad'); sfx('deny'); return; }
+      const p = Ec.picked; Ec.setTarget(p.x, p.z, p.name, p.radius); H.toast('길안내 시작 · ' + p.name, 'ok'); sfx('ui');
+    });
     setInterval(() => { const bm = document.getElementById('bigmap'); if (bm && bm.classList.contains('show') && document.activeElement !== sel && SG.app.state === 'play') fillFac(sel); }, 900);
   }
+  Ec.pick = (x, z, name, radius) => { Ec.picked = { x, z, name, radius: radius || 7 }; if (Ec.goBtn && !Ec.target) Ec.goBtn.textContent = '길안내 시작 · ' + name; };
   let routeT = -9, lastDrive = null;
   Ec.setTarget = (x, z, name, radius) => {
-    if (x == null) { Ec.target = null; M.way = null; M.target = null; M.gps = []; M.gpsGuide = null; const s = document.getElementById('mapfac'); if (s) s.value = ''; if (Ec.chip) Ec.chip.style.display = 'none'; return; }
+    if (x == null) { Ec.target = null; M.way = null; M.target = null; M.gps = []; M.gpsGuide = null; const s = document.getElementById('mapfac'); if (s) s.value = ''; if (Ec.chip) Ec.chip.style.display = 'none'; if (Ec.goBtn) Ec.goBtn.textContent = Ec.picked ? '길안내 시작 · ' + Ec.picked.name : '길안내 시작'; return; }
     Ec.target = { x, z, name: name || '목적지', radius: radius || 7 };
-    M.way = { x, z, name: Ec.target.name, radius: Ec.target.radius }; M.target = M.way; M.gpsCol = '#ffffff'; routeT = -9;
+    M.way = { x, z, name: Ec.target.name, radius: Ec.target.radius }; M.target = M.way; M.gpsCol = '#ffffff'; routeT = -9; if (Ec.goBtn) Ec.goBtn.textContent = '길안내 해제';
   };
   function routeTo(tx, tz) {
     const start = [Pl.x, Pl.z], end = [tx, tz];

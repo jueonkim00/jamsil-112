@@ -91,9 +91,6 @@
       opt.value = opt.textContent = place.n;
       group.appendChild(opt);
     };
-    const races = document.createElement('optgroup'); races.label = '경주 출발지';
-    for (const r of SG.missions.pois.filter(p => p.t === 'race')) addOption(races, {n:r.name, p:[r.x, -r.z]});
-    select.appendChild(races);
     const sites = document.createElement('optgroup'); sites.label = '서울 명소';
     const cathedral=SG.world.cathedralEntry;
     if(cathedral){
@@ -104,20 +101,6 @@
       addOption(sites,place);
     }
     select.appendChild(sites);
-    const gates = document.createElement('optgroup');
-    gates.label = '지하철 출입구';
-    for (const station of C.pois.stations)
-      addOption(gates, {n:station.name+' 출입구', p:[station.x,-station.z], radius:2.2});
-    select.appendChild(gates);
-    const stands = document.createElement('optgroup'); stands.label = '전기택시 승강장';
-    for (const car of C.pois.parking) {
-      if (car.taxiStand) addOption(stands, {n:car.taxiStand + ' 전기택시 승강장', p:[car.x, -car.z]});
-    }
-    select.appendChild(stands);
-    const night=document.createElement('optgroup');night.label='심야 예약 택시';
-    for(const s of C.pois.taxiStands.filter(p=>['강남역','신사역'].includes(p.at)))
-      addOption(night,{n:s.at+' 심야 택시 승강장',p:[s.rx,-s.rz],radius:8,zoom:12});
-    select.appendChild(night);
     for (const road of map.roads) {
       if (!road.n) continue;
       let length = 0, anchor;
@@ -199,7 +182,7 @@
       const l = destinations.get(e.target.value);
       if (!l) return;
       atlas.zoom = l.zoom ?? (l.n === '노들섬' ? 8 : 3.2); atlas.x = mX(l.p[0]); atlas.z = mZ(-l.p[1]); boundMap();
-      SG.missions.setWaypoint(l.p[0], -l.p[1], l.n, l.radius);
+      if (SG.economy && SG.economy.pick) SG.economy.pick(l.p[0], -l.p[1], l.n, l.radius); else SG.missions.setWaypoint(l.p[0], -l.p[1], l.n, l.radius);
       drawBig(SG.player);
     };
     el.mapc.addEventListener('wheel', e => {
