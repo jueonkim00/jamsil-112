@@ -241,7 +241,7 @@
     if (t - routeT > (Pl.veh ? 0.6 : 1.0) || lastDrive !== !!Pl.veh) { routeT = t; lastDrive = !!Pl.veh; M.gps = routeTo(tg.x, tg.z); }
     let nx = tg.x, nz = tg.z; const g = M.gps; if (g && g.length > 1) for (let i = 1; i < g.length; i++) if (hyp(g[i][0] - Pl.x, g[i][1] - Pl.z) > 14) { nx = g[i][0]; nz = g[i][1]; break; }
     const cam = G.cam, dx = nx - Pl.x, dz = nz - Pl.z, fx = cam.tx - cam.x, fz = cam.tz - cam.z, ang = Math.atan2(dx * fz - dz * fx, dx * fx + dz * fz), ar = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8];
-    chip.style.display = 'block'; chip.innerHTML = '<span style="font-size:22px;margin-right:8px">' + ar + '</span><span style="font-weight:500;font-size:12.5px;color:#cfd8e3">길안내 중 · 지도에서 우클릭하면 해제</span>';
+    chip.style.display = 'block'; chip.innerHTML = '<span style="font-size:22px;margin-right:8px">' + ar + '</span><span style="font-weight:500;font-size:12.5px;color:#cfd8e3">길안내 중 · 지도(M)에서 해제</span>';
   }
   function setOutfit(i, quiet) {
     outfit = i; const col = P && P.col, o = OUTFITS[i]; if (!Pl || !col) return;

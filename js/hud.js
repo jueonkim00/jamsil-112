@@ -190,7 +190,6 @@
       zoomMap(Math.exp(-clamp(e.deltaY,-150,150) * .004), atlasPoint(e));
     }, { passive: false });
     el.mapc.addEventListener('pointerdown', e => {
-      if (e.button === 2) { SG.missions.setWaypoint(null); $('mapplace').value = ''; return; }
       if (e.button !== 0) return;
       atlas.drag = { px:e.clientX, py:e.clientY, x:atlas.x, z:atlas.z, moved:false };
       el.mapc.setPointerCapture(e.pointerId);
@@ -206,18 +205,6 @@
     el.mapc.addEventListener('pointercancel', () => { atlas.drag = null; });
     el.mapc.addEventListener('pointerup', e => {
       const d = atlas.drag; atlas.drag = null;
-      if (!d || d.moved || e.button !== 0) return;
-      const [mx,mz] = atlasPoint(e), wx = mx / MS + MX0, wz = mz / MS + MZ0, Ms = SG.missions;
-      let closest = null, distance = 9 / (mapLayout().scale * MS);
-      for (const p of Ms.pois) {
-        if (p.hide) continue;
-        const dist = Math.hypot(p.x - wx, p.z - wz);
-        if (dist < distance) { closest = p; distance = dist; }
-      }
-      if (closest?.t === 'station') Ms.setWaypoint(closest.x, closest.z, closest.name+' 출입구', 2.2);
-      else if (closest) Ms.setWaypoint(closest.x, closest.z, closest.name, (closest.t==='soundwalk'||closest.t==='fountain'||closest.t==='hotteok'||closest.t==='bus'||closest.t==='gateprint') ? 2.2 : undefined);
-      else Ms.setWaypoint(wx,wz);
-      $('mapplace').value = ''; click();
     });
     el.mapc.addEventListener('contextmenu', e => e.preventDefault());
     el.bigmap.addEventListener('mousedown', e => { if (e.target === el.bigmap) H.toggleMap(false); });
@@ -537,7 +524,7 @@
     if ((frame & 7) === 0) { const dn = C.districtAt(Pl.x, Pl.z), rn = rd ? rd.name : ''; setT('road', guide ? note : dn + (rn ? ' · ' + rn : '')); }
     const tg = guide ? {x:guide.x, z:guide.z, name:guide.label} : Ms?.target;
     if (tg && Number.isFinite(tg.x)) { const d = Math.hypot(tg.x - Pl.x, tg.z - Pl.z); setT('dist', (d >= 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 5) * 5 + ' m') + (tg.name ? ' · ' + tg.name : '')); } else setT('dist', guide?.label || '');
-    setT('mapguide', guide ? guide.label + ' · ' + note : '클릭 길안내 · 드래그 이동 · 우클릭 해제');
+    setT('mapguide', guide ? guide.label + ' · ' + note : '드래그 이동 · 휠 확대');
     // 안내 문구
     let pr = '';
     if (!H.menuOpen && !Pl.tp) {
