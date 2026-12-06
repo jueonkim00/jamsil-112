@@ -84,7 +84,7 @@
   }
   L.debug = { setRight: v => { RIGHT = v; }, get right() { return RIGHT; }, centerT: () => centerT };
 
-  L.hud = () => (L.pts > 0 || L.due > 0) ? '<br>벌점 ' + L.pts + (L.susp ? ' · 면허 정지' : '') + (L.due > 0 ? ' · 미납 ' + won(L.due) : '') : '';
+  L.hud = () => (L.pts > 0 || L.due > 0) ? '벌점 ' + L.pts + (L.susp ? ' · 면허 정지' : '') + (L.due > 0 ? ' · 미납 ' + won(L.due) : '') : '';
 
   L.init = function () {
     Pl = SG.player; H = SG.hud; I = SG.input; Po = SG.police; Ec = SG.economy; E = SG.env;

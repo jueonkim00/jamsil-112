@@ -408,6 +408,96 @@
   @media (max-width: 760px) { #mapbody { flex-direction: column; } #maplist { width: auto; height: 34%; } #maptitle { display: none; } }
 #bigmap.fsbar #mapui{top:84px}#bigmap.fsbar{animation:none}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style id="ui-min">
+/* 미니멀 UI: 다크 네이비 + 노란 강조 하나. 장식·두꺼운 테두리 없음 */
+:root { --acc: #ffd25a; --acc-ink: #1a1405; --pan: rgba(10,15,26,.72); --line: rgba(255,255,255,.1); --mut: #8b97ab; --txt: #eef2f8; }
+html, body { font-family: "Inter", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+.logo { text-shadow: none; letter-spacing: -.02em; font-weight: 700; } .logo b { color: #fff; } .logo i { color: var(--acc); }
+/* 로딩 */
+#loading, #tload { background: #070b14; }
+#loading .logo, #tload .logo { font-size: 48px !important; font-weight: 700; letter-spacing: -.02em; }
+#loadwrap, #tloadbar { width: 280px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.1); }
+#loadbar, #tloadbar div { background: var(--acc); }
+#loadtxt { color: var(--mut); font-size: 14px; margin-top: 30px; } #loadtip { color: #6b778c; font-size: 13px; }
+/* HUD */
+#hud { text-shadow: 0 1px 8px rgba(0,0,0,.55); }
+#tr { top: 28px; right: 36px; }
+#money { font-size: 34px; font-weight: 700; color: #fff; letter-spacing: -.01em; }
+#money.up { color: #7ee2a8; } #money.down { color: #ff9a9a; }
+#clock { font-size: 13px; font-weight: 500; color: #e6e9ef; margin-top: 4px; } #clock span { margin-left: 6px; } #cday { color: #d6dbe5; font-weight: 400; }
+#wanted { margin-top: 10px; gap: 6px; }
+#wanted i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.3); box-shadow: none; }
+#wanted i.on { background: #ff6b7a; box-shadow: none; } #wanted i.on.b { background: #6aa0ff; box-shadow: none; }
+#wlabel { font-size: 12px; font-weight: 500; color: #ffb4bd; }
+#obj { top: 28px; left: 36px; background: var(--pan); border: 0; border-radius: 12px; padding: 12px 16px; text-shadow: none; }
+#objt { font-size: 15px; font-weight: 700; } #objl { font-size: 13px; color: #c4ccda; } #objtimer { font-size: 22px; font-weight: 700; }
+#mapwrap { left: 36px; bottom: 36px; }
+#mini { width: 150px; height: 150px; border: 1px solid rgba(255,255,255,.14); box-shadow: none; background: rgba(10,15,26,.78); }
+#where { left: 166px; bottom: 28px; text-shadow: 0 1px 6px rgba(0,0,0,.6); } #dist { font-size: 13px; font-weight: 500; } #road { font-size: 13px; color: #d6dbe5; }
+#minibtn span { left: 166px; transform: none; bottom: 4px; border: 0; background: transparent; padding: 0; font-size: 12px; font-weight: 500; color: #d6dbe5; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+#speedo { right: 36px; bottom: 36px; }
+#kmh { font-size: 64px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
+#speedo small { font-size: 15px; font-weight: 500; color: #e6e9ef; }
+#lim { width: 50px; height: 50px; line-height: 40px; box-sizing: border-box; font-size: 17px; margin-right: 14px; vertical-align: 16px; }
+#lim.over { animation: none; background: #fff; } #speedo:has(#lim.over) #kmh { color: var(--acc); }
+.vehicle-id { margin-top: 6px; } #vname { font-size: 13px; font-weight: 400; color: #d6dbe5; }
+#regen { color: #a5f4dc; border-color: rgba(165,244,220,.35); background: transparent; }
+#prompt { background: var(--pan); padding: 10px 18px; border-radius: 12px; font-size: 15px; font-weight: 500; bottom: 120px; }
+#prompt kbd { background: var(--acc); color: var(--acc-ink); font-weight: 700; border-radius: 6px; font-size: 13px; }
+#sub { font-weight: 500; font-size: 17px; background: var(--pan); border-radius: 12px; } #sub b { color: var(--acc); }
+#tipbox { color: #fff; font-weight: 500; font-size: 14px; bottom: 80px; }
+.toast { background: var(--pan); border: 0; border-radius: 10px; padding: 9px 14px; font-size: 14px; font-weight: 500; }
+.toast.bad { color: #ffb4bd; } .toast.gold { color: var(--acc); }
+#toasts { top: 160px; right: 36px; }
+#bt { font-size: 40px; font-weight: 700; letter-spacing: -.01em; text-shadow: 0 2px 14px rgba(0,0,0,.55); } #bs { font-size: 17px; font-weight: 500; color: #f2f4f8; text-shadow: 0 2px 10px rgba(0,0,0,.55); }
+#big { font-weight: 700; text-shadow: 0 2px 24px rgba(0,0,0,.5); }
+#racepos { right: 36px; top: 200px; font-size: 56px; font-weight: 700; } #racepos small { font-weight: 500; }
+.bub { font-weight: 500; border-radius: 10px; }
+/* 메뉴 · ATM · 카센터 · 매입소 */
+#menu { background: rgba(5,8,15,.6); }
+.panel { background: #0f1726; border: 1px solid rgba(255,255,255,.08); border-radius: 18px; padding: 32px; min-width: 440px; box-shadow: none; }
+.panel h2 { font-size: 24px; font-weight: 700; margin: 0 0 8px; } #menud { color: var(--mut); font-size: 14px; margin-bottom: 18px; }
+.mi { padding: 14px 18px; border: 0; border-radius: 10px; font-size: 15px; font-weight: 500; background: rgba(255,255,255,.05); margin-bottom: 8px; }
+.mi small { color: var(--mut); } .mi span:last-child { color: var(--mut); }
+.mi.sel { background: rgba(255,210,90,.16); border: 0; } .mi.off { opacity: .4; }
+.hint { color: #6b778c; margin-top: 16px; text-align: left; }
+/* 일시정지 */
+#pause { background: rgba(5,8,15,.66); }
+#pause .panel { background: transparent; border: 0; padding: 0; width: 420px; min-width: 0; text-align: left; max-width: 92vw; }
+#pause h2 { font-size: 28px; margin-bottom: 18px; }
+#pstats { display: flex; flex-direction: column; gap: 6px; margin: 0 0 22px; font-size: 14px; }
+#pstats div { display: flex; justify-content: space-between; color: var(--mut); } #pstats b { color: var(--txt); font-weight: 500; }
+.btn { border: 1px solid rgba(255,255,255,.14); background: transparent; border-radius: 12px; font-size: 15px; font-weight: 500; padding: 14px 18px; text-align: left; margin: 0 0 10px; }
+.btn:hover { background: rgba(255,255,255,.08); } .btn.pri { background: var(--acc); color: var(--acc-ink); font-weight: 700; text-align: center; border-color: transparent; } .btn.pri:hover { background: #ffe08a; }
+#pVol { display: block !important; }
+.keys { color: #8b97ab; font-size: 12.5px; margin-top: 18px; } .keys kbd { background: rgba(255,255,255,.08); color: var(--txt); }
+/* 타이틀 */
+#title { align-items: center; justify-content: center; padding: 0; text-align: center; background: radial-gradient(ellipse at center, rgba(7,11,20,.55), rgba(7,11,20,.88)); }
+#title .logo { font-size: clamp(56px, 7.5vw, 96px); font-weight: 700; letter-spacing: -.02em; text-shadow: none; margin: .1em 0 0; }
+#title .logo b { color: #fff; } #title .logo i { color: var(--acc); }
+#tsub { font-size: 12px; letter-spacing: .42em; font-weight: 500; color: var(--mut); }
+#tmenu { position: static; transform: none; width: 280px; margin-top: 44px; font-family: inherit; }
+#tmenu .ti2 { padding: 0; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: transparent; border: 1px solid rgba(255,255,255,.18); color: var(--txt); font-size: 16px; font-weight: 500; }
+#tmenu .ti2.sel { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); font-weight: 700; }
+#tmenu .tpanel { background: rgba(15,23,38,.92); border: 1px solid var(--line); border-radius: 14px; text-align: left; } #tmenu .tpanel h3 { color: var(--acc); }
+#tlogin { top: auto; bottom: 30px; right: 40px; border: 0; background: none; color: var(--mut); padding: 0; font-size: 13px; }
+#tcredit { position: absolute; left: 40px; bottom: 30px; font-size: 13px; color: var(--mut); }
+#viewname { display: none; }
+/* 체포 · 재판 */
+#arrest { background: radial-gradient(ellipse at center, rgba(10,16,28,.9), rgba(5,8,15,.97)); font-family: inherit; }
+#arrest .box { background: transparent; box-shadow: none; padding: 0; width: min(560px, 92vw); }
+#arrest h2 { font-size: 36px; font-weight: 700; margin-bottom: 8px; } #arrest p { color: var(--mut); opacity: 1; font-size: 13px; margin-bottom: 26px; }
+#arrest ul { grid-template-columns: 1fr; border-top: 1px solid var(--line); margin-bottom: 20px; }
+#arrest li { padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.08); } #arrest li b { font-weight: 500; font-size: 15px; } #arrest li em { color: var(--mut); }
+#arrestSum { font-size: 15px; margin-bottom: 22px; } #arrestSum b { color: var(--mut); font-weight: 400; margin-right: 12px; }
+#arrest #arrestBtns { display: flex; flex-wrap: wrap; gap: 10px; }
+#arrest #arrestBtns button { height: 50px; padding: 0 22px; border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: transparent; color: var(--txt); font: 500 15px "Inter","Noto Sans KR",sans-serif; display: inline-flex; align-items: center; gap: 10px; }
+#arrest #arrestBtns button:first-child { background: var(--acc); color: var(--acc-ink); border-color: transparent; font-weight: 700; }
+#arrest #arrestBtns button:hover { background: rgba(255,255,255,.1); } #arrest #arrestBtns button:first-child:hover { background: #ffe08a; }
+#arrest #arrestBtns button small { display: none; } #arrest #arrestBtns kbd { background: transparent; color: var(--mut); padding: 0; margin: 0; min-width: 0; }
+#arrest #arrestBtns button:first-child kbd { color: rgba(26,20,5,.6); }
+</style>
 </head>
 <body>
 <canvas id="c" tabindex="-1" aria-label="서울 3D 게임 화면"></canvas>
@@ -493,7 +583,7 @@
   <p id="albumCount"></p><div id="albumCards"></div><p class="albumPay">첫 촬영 한 곳당 ₩6,000 · 세 장을 모으면 ₩12,000 추가</p>
 </section></div>
 <div id="pause" class="ov"><div class="panel">
-  <h2>잠깐 멈춤</h2>
+  <h2>일시정지</h2><div id="pstats"></div>
   <button class="btn pri" id="pResume">계속하기</button>
   <button class="btn" id="pQual">화질: 자동</button>
   <button class="btn" id="pVol">소리: 보통</button>
@@ -507,6 +597,7 @@
   <h1 class="logo"><b>잠실</b> <i>112</i></h1>
   <div id="tbtns" style="display:none"><button class="btn hide" id="tCont">이어하기</button><button class="btn pri" id="tStart">새로 시작</button></div>
   <div id="viewname"></div>
+  <div id="tcredit">원작 빨리빨리 서울 · wonjangCoding</div>
   <div id="tlogin">로그인 (준비 중)</div>
   <div id="tmenu"></div>
   <div id="tload"><div class="logo"><b>잠실</b> <i>112</i></div><div id="tloadbar"><div></div></div></div>

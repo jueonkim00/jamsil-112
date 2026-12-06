@@ -363,7 +363,7 @@
       const col = P.col || (h => h);
       s.clk = P.addActor({ x: s.clerk.x, z: s.clerk.z, y: s.y, yaw: Math.atan2(s.fx, s.fz), pose: 0, spd: 0, cs: col(s.brand === 'GS25' ? 0x1f4fa8 : s.brand === 'CU' ? 0x7b3fb0 : 0xe8681c), cp: col(0x2a2a30) });
     }
-    const el = document.createElement('div'); el.id = 'econ'; el.style.cssText = 'position:fixed;right:24px;bottom:104px;z-index:6;font:700 12.5px system-ui,sans-serif;color:#e8eef5;text-align:right;text-shadow:0 1px 3px #000;pointer-events:none;line-height:1.5;display:none';
+    const el = document.createElement('div'); el.id = 'econ'; el.style.cssText = 'position:fixed;right:36px;bottom:128px;z-index:6;font:500 13px "Inter","Noto Sans KR",system-ui,sans-serif;color:#ffb84a;text-align:right;text-shadow:0 1px 8px rgba(0,0,0,.6);pointer-events:none;line-height:1.5;display:none';
     document.body.appendChild(el); Ec.el = el;
     window.addEventListener('beforeunload', () => { if (Ec.started) Ec.save(); });
     const rs = document.getElementById('pResume');
@@ -502,6 +502,14 @@
     return k;
   };
 
+  // 일시정지 화면에 보여줄 현황 (은행·가까운 ATM·내 집·범죄 프로필·벌점)
+  Ec.statsHtml = function () {
+    let nr = null, nd = 1e9; for (const a of Ec.atms) { const d = hyp(a.x - Pl.x, a.z - Pl.z); if (d < nd) { nd = d; nr = a; } }
+    const L = SG.law, row = (a, b) => '<div><span>' + a + '</span><b>' + b + '</b></div>';
+    return row('은행', won(Ec.bank)) + (nr ? row('가까운 ATM', nd < 12 ? '바로 앞' : Math.round(nd) + 'm') : '') + row('내 집', Object.keys(Ec.owned).length + ' / ' + Ec.homes.length)
+      + row('범죄 프로필', Ec.rank() + (Cb && Cb.priors ? ' · 전과 ' + Cb.priors + '범' : '')) + (L ? row('벌점', L.pts + (L.susp ? ' · 면허 정지' : '')) + (L.due > 0 ? row('미납 범칙금', won(L.due)) : '') : '');
+  };
+
   // ---------- 매 프레임 ----------
   function near(x, z, r) { return hyp(Pl.x - x, Pl.z - z) < r; }
   function atmMenu() {
@@ -566,9 +574,8 @@
     }
     // 상단 표시
     if (Ec.el) {
-      let nr = null, nd = 1e9; for (const a of Ec.atms) { const d = hyp(a.x - Pl.x, a.z - Pl.z); if (d < nd) { nd = d; nr = a; } }
-      let at = ''; if (nr) { const cam = G.cam, dx = nr.x - Pl.x, dz = nr.z - Pl.z, fx = cam.tx - cam.x, fz = cam.tz - cam.z, ang = Math.atan2(dx * fz - dz * fx, dx * fx + dz * fz), ar = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8]; at = '<br>가까운 ATM ' + (nd < 12 ? '· 바로 앞' : ar + ' ' + Math.round(nd) + 'm'); }
-      Ec.el.style.display = ''; Ec.el.innerHTML = '은행 ' + won(Ec.bank) + at + (Ec.homes.length ? '<br>내 집 ' + Object.keys(Ec.owned).length + '/' + Ec.homes.length : '') + '<br>범죄 프로필 · ' + Ec.rank() + (Cb && Cb.priors ? ' · 전과 ' + Cb.priors + '범' : '') + (SG.law ? SG.law.hud() : '');
+      const w = SG.law ? SG.law.hud() : '';   // 오른쪽 아래에는 경고(벌점·미납)만 남긴다. 나머지는 일시정지 화면으로
+      Ec.el.style.display = w ? '' : 'none'; if (w) Ec.el.textContent = w;
     }
     // 경찰 기억 갱신 (경찰이 보고 있을 때의 차량·옷을 기억한다)
     if (Po.level > 0) {

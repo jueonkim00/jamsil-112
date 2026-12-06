@@ -109,6 +109,7 @@
   A.setPause = function (p) {
     if (A.state !== 'play') return;
     A.paused = p; const el = $('pause'); if (el) el.classList.toggle('show', p);
+    if (p) { const ps = $('pstats'); if (ps && SG.economy && SG.economy.statsHtml) { try { ps.innerHTML = SG.economy.statsHtml(); } catch (e) { ps.innerHTML = ''; } } }
     if (p && document.exitPointerLock && I.locked) document.exitPointerLock();
     if (SG.audio) SG.audio.pause(p || SG.hud.modal());
     if (p && SG.missions && SG.missions.save) SG.missions.save();
