@@ -6,7 +6,8 @@
   const M = SG.missions = {
     job: null, money: 100000, way: null, gps: [], gpsGuide: null, pois: [], tut: {},
     stats: { gateprint: { completed: 0 }, fountain: {}, bus: {}, hotteok: {} },
-    nav() {
+    nav() {   // 가까운 명소 표시는 없앴다 (화면 위 칩)
+      const el0 = document.getElementById('jamsilNav'); if (el0) el0.style.display = 'none'; return;
       const el = document.getElementById('jamsilNav'), P = SG.player, cam = SG.gfx.cam;
       if (!el || !P || SG.app.state !== 'play') { if (el) el.style.display = 'none'; return; }
       let best = null, bd = 1e18;

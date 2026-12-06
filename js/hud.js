@@ -141,7 +141,7 @@
   // ---------- 초기화 ----------
   H.init = function () {
     I = SG.input;
-    for (const id of ['hud', 'money', 'ctime', 'cphase', 'cday', 'wanted', 'wlabel', 'obj', 'objt', 'objl', 'objtimer', 'racepos', 'mini', 'dist', 'road', 'speedo', 'lim', 'kmh', 'vname', 'sub', 'prompt', 'tipbox', 'toasts', 'banner', 'bt', 'bs', 'big', 'bubbles', 'bigmap', 'mapc', 'menu', 'menut', 'menud', 'menul', 'pause', 'title', 'tStart', 'tCont', 'pResume', 'pQual', 'pVol', 'pReset']) el[id] = $(id);
+    for (const id of ['hud', 'money', 'ctime', 'cday', 'wanted', 'wlabel', 'obj', 'objt', 'objl', 'objtimer', 'racepos', 'mini', 'dist', 'road', 'speedo', 'lim', 'kmh', 'vname', 'sub', 'prompt', 'tipbox', 'toasts', 'banner', 'bt', 'bs', 'big', 'bubbles', 'bigmap', 'mapc', 'menu', 'menut', 'menud', 'menul', 'pause', 'title', 'tStart', 'tCont', 'pResume', 'pQual', 'pVol', 'pReset']) el[id] = $(id);
     for (let k = 0; k < 5; k++) el.wanted.appendChild(document.createElement('i'));
     el.mapguide = $('mapguide'); el.mapstage = $('mapstage');
     el.regen = $('regen');
@@ -506,7 +506,7 @@
     } else if (flashT > 0) { flashT -= dt; if (flashT <= 0) { setC('money', 'up', false); setC('money', 'down', false); } }
     setT('money', won(shown));
     // 시계
-    setT('ctime', E.timeStr()); setT('cphase', E.phase()); setT('cday', E.day + '일차');
+    setT('ctime', E.timeStr()); setT('cday', E.day + '일차');
     // 수배
     const lv = Po ? Po.level : 0, st = el.wanted.children, bl = (Math.floor(A.t * 3.2) & 1) === 1;
     for (let k = 0; k < 5; k++) { const on = k < lv, key = 'w' + k, val = on ? (bl ? 2 : 1) : 0; if (last[key] !== val) { last[key] = val; st[k].className = on ? (bl === (k % 2 === 0) ? 'on' : 'on b') : ''; } }
