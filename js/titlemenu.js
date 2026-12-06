@@ -54,7 +54,7 @@
     }
   });
 
-  // ---------- 내 프로필 카드 (왼쪽): 캐릭터 + 현금·은행·벌점 등 ----------
+  // ---------- 내 프로필 카드 (왼쪽): 캐릭터 + 현금·은행 등 ----------
   const won = n => '₩' + Math.round(n).toLocaleString('ko-KR');
   const rd = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const hex = n => '#' + ('000000' + n.toString(16)).slice(-6);
@@ -86,7 +86,7 @@
     const top = el('div', 'tp-top'); top.appendChild(avatar(hex(out[0]), hex(out[1])));
     top.appendChild(el('div', 'tp-id', '<small>플레이어</small><strong>김주언</strong><em>' + (s ? day + '일차 · ' + hh + ':' + (mm < 10 ? '0' : '') + mm : '새 게임') + '</em>'));
     card.appendChild(top);
-    card.appendChild(el('div', 'tp-rows', row('현금', won(money)) + row('은행', won(bank)) + row('내 집', homes + ' / 3') + row('범죄 프로필', rank || '-') + row('벌점', (l && l.pts | 0) + '점') + (j && j.done ? row('알바', j.done + '회') : '')));
+    card.appendChild(el('div', 'tp-rows', row('현금', won(money)) + row('은행', won(bank)) + row('내 집', homes + ' / 3') + row('범죄 프로필', rank || '-') + (j && j.done ? row('알바', j.done + '회') : '')));
   }
   render(); refreshProfile();
   setInterval(() => { if (SG.app && SG.app.state === 'title') refreshProfile(); }, 700);

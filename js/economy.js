@@ -572,12 +572,12 @@
     return k;
   };
 
-  // 일시정지 화면에 보여줄 현황 (은행·가까운 ATM·내 집·범죄 프로필·벌점)
+  // 일시정지 화면에 보여줄 현황 (은행·가까운 ATM·내 집·범죄 프로필)
   Ec.statsHtml = function () {
     let nr = null, nd = 1e9; for (const a of Ec.atms) { const d = hyp(a.x - Pl.x, a.z - Pl.z); if (d < nd) { nd = d; nr = a; } }
-    const L = SG.law, row = (a, b) => '<div><span>' + a + '</span><b>' + b + '</b></div>';
+    const row = (a, b) => '<div><span>' + a + '</span><b>' + b + '</b></div>';
     return row('은행', won(Ec.bank)) + (nr ? row('가까운 ATM', nd < 12 ? '바로 앞' : Math.round(nd) + 'm') : '') + row('내 집', Object.keys(Ec.owned).length + ' / ' + Ec.homes.length)
-      + row('범죄 프로필', Ec.rank() + (Cb && Cb.priors ? ' · 전과 ' + Cb.priors + '범' : '')) + (L ? row('벌점', L.pts + (L.susp ? ' · 면허 정지' : '')) + (L.due > 0 ? row('미납 범칙금', won(L.due)) : '') : '') + (SG.jobs ? SG.jobs.statsRows().map(r => row(r[0], r[1])).join('') : '');
+      + row('범죄 프로필', Ec.rank() + (Cb && Cb.priors ? ' · 전과 ' + Cb.priors + '범' : '')) + (SG.jobs ? SG.jobs.statsRows().map(r => row(r[0], r[1])).join('') : '');
   };
 
   // ---------- 매 프레임 ----------
@@ -642,11 +642,7 @@
         } else if (dd > 340 && d.cars.length) { for (const v of d.cars) if (!v.dead) V.remove(v); d.cars = []; }
       }
     }
-    // 상단 표시
-    if (Ec.el) {
-      const w = SG.law ? SG.law.hud() : '';   // 오른쪽 아래에는 경고(벌점·미납)만 남긴다. 나머지는 일시정지 화면으로
-      Ec.el.style.display = w ? '' : 'none'; if (w) Ec.el.textContent = w;
-    }
+    if (Ec.el) Ec.el.style.display = 'none';
     // 경찰 기억 갱신 (경찰이 보고 있을 때의 차량·옷을 기억한다)
     if (Po.level > 0) {
       if (Po.seen || !Ec.mark) Ec.mark = { veh: Pl.veh || null, cs: Pl.cs, cp: Pl.cp };
