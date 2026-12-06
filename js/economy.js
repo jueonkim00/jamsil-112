@@ -56,7 +56,14 @@
 
   // ---------- 월드 배치 ----------
   const bb = [];
-  function blocked(x, z, r) { for (const b of bb) if (x > b[0] - r && x < b[1] + r && z > b[2] - r && z < b[3] + r) return true; return false; }
+  const onRoad = (x, z) => { try { return !!C.roadAt(x, z, C.groundY(x, z)); } catch (er) { return false; } };
+  function blocked(x, z, r) {
+    for (const b of bb) if (x > b[0] - r && x < b[1] + r && z > b[2] - r && z < b[3] + r) return true;
+    if (r < 2) return onRoad(x, z);
+    const q = r * 0.9; if (onRoad(x, z)) return true;   // 건물 자리가 다른 도로를 덮으면 안 된다
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; if (onRoad(x + Math.cos(a) * q, z + Math.sin(a) * q)) return true; }
+    return false;
+  }
   function frame(x, z, nx, nz, y) {   // 도로 쪽(n)을 바라보는 축 정렬 프레임
     let fx = 0, fz = 0; if (Math.abs(nx) > Math.abs(nz)) fx = Math.sign(nx) || 1; else fz = Math.sign(nz) || 1;
     return { cx: x, cz: z, fx, fz, rx: -fz, rz: fx, y };
