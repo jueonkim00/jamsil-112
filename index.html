@@ -470,7 +470,7 @@ html, body { font-family: "Inter", "Noto Sans KR", "Apple SD Gothic Neo", "Malgu
 #pstats div { display: flex; justify-content: space-between; color: var(--mut); } #pstats b { color: var(--txt); font-weight: 500; }
 .btn { border: 1px solid rgba(255,255,255,.14); background: transparent; border-radius: 12px; font-size: 15px; font-weight: 500; padding: 14px 18px; text-align: left; margin: 0 0 10px; }
 .btn:hover { background: rgba(255,255,255,.08); } .btn.pri { background: var(--acc); color: var(--acc-ink); font-weight: 700; text-align: center; border-color: transparent; } .btn.pri:hover { background: #ffe08a; }
-#psettings { margin: 0 0 12px; } #pQual, #pVol { display: none !important; }
+#psettings { margin: 0 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #psettings .srow { margin: 0; padding: 10px 14px; font-size: 13px; } #pause .panel { max-height: 94vh; overflow-y: auto; } #pQual, #pVol { display: none !important; }
 .srow { display: flex; justify-content: space-between; align-items: center; width: 100%; box-sizing: border-box; margin: 0 0 8px; padding: 13px 18px; border: 1px solid rgba(255,255,255,.14); border-radius: 12px; background: transparent; color: var(--txt); font: 500 15px inherit; cursor: pointer; text-align: left; }
 .srow:hover, .srow.sel { background: rgba(255,255,255,.08); } .srow span:last-child { color: var(--mut); }
 body.nohint #khint { display: none !important; }
