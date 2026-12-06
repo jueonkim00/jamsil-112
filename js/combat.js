@@ -11,7 +11,7 @@
     armed: false, ammo: 12, mag: 12, aimK: 0, reload: 0, cool: 0, lastShot: -9, victims: [], ems: [], cops: [], vans: [], fx: [],
     chaseT: 0, swatOn: false, rec: newRec(), screen: false, wave: 0
   };
-  const HOSP = { x: 11480, z: 4343, name: '서울아산병원' };   // 올림픽로43길 88 (풍납동) — 좌표는 위치 근사
+  const HOSP = { x: 11480, z: 4343, name: '서울아산병원' };   // 병원 건물은 economy.js 가 근처 도로변에 세운다   // 올림픽로43길 88 (풍납동) — 좌표는 위치 근사
   const VM_SIDE = 1, VM_PITCH = -1;
   const FIRE_AT = 20;                                          // 총을 쓴 수배자를 이 시간(초) 안에 못 잡으면 경찰이 발포
   const SWAT_AT = 60, SWAT_AT2 = 105;                          // 수배 후 경과 초: 특공대 1차/2차 투입
@@ -202,11 +202,26 @@
   function dispatch(vc) {
     vc.called = true;
     for (const e of Cb.ems) if (e.st !== 'leave' && e.st !== 'gone' && hyp(e.tx - vc.x, e.tz - vc.z) < 35) { e.list.push(vc); vc.ems = e; if (H) H.toast('119 · 구급대가 이미 현장으로 가는 중', 'ok'); return; }
-    if (H) H.toast('행인이 119에 신고했습니다 · 구급차 출동', 'ok');
-    const home = C.nearestRoadPoint(vc.x, vc.z, okSeg), v = home && roadSpawn('truck', 0xf6f7f9, vc.x, vc.z, 190, 320);
+    const hs = SG.economy && SG.economy.hospital, home = C.nearestRoadPoint(vc.x, vc.z, okSeg);
+    if (!home) { resolve(vc, 150); return; }
+    let v = null, extra = 0, from = '행인이 119에 신고했습니다 · 구급차 출동';
+    if (hs) {   // 병원에서 출동: 가까우면 실제 주행, 멀면 도로 중간에서 이어서 달린다(남은 거리는 도착 시간에 더함)
+      const pts = C.routePoints(hs.road.x, hs.road.z, home.x, home.z, undefined, undefined, true) || [];
+      let L = 0; for (let i = 1; i < pts.length; i++) L += hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      if (L < 30) L = hyp(hs.road.x - home.x, hs.road.z - home.z) * 1.3;
+      let sx = hs.road.x, sz = hs.road.z, drive = L;
+      if (L > 900 && pts.length > 1) {
+        let acc = 0, i = pts.length - 1; for (; i > 0; i--) { acc += hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (acc > 600) break; }
+        sx = pts[i][0]; sz = pts[i][1]; drive = 600; extra = (L - 600) / 15;
+      }
+      v = roadSpawn('truck', 0xf6f7f9, sx, sz, 4, 26) || roadSpawn('truck', 0xf6f7f9, sx, sz, 20, 60);
+      if (v) { const mins = Math.max(1, Math.round((L / 15) / 60 * 10) / 10); from = hs.name + ' 구급차 출동 · 도착까지 약 ' + (L / 15 < 60 ? Math.round(L / 15) + '초' : mins + '분'); }
+    }
+    if (!v) v = roadSpawn('truck', 0xf6f7f9, vc.x, vc.z, 190, 320);
     if (!v) { resolve(vc, 150); return; }
+    if (H) H.toast(from, 'ok');
     v.ems = true; v.name = '119 구급차';
-    const e = { v, list: [vc], st: 'drive', tx: home.x, tz: home.z, t0: SG.app.t, wp: [], medics: [], idx: 0, tt: 0 };
+    const e = { v, list: [vc], st: 'drive', tx: home.x, tz: home.z, t0: SG.app.t, wp: [], medics: [], idx: 0, tt: 0, extra };
     vc.ems = e; Cb.ems.push(e);
   }
   function medic(e, k) {
@@ -223,7 +238,7 @@
         if (d < 11) { e.st = 'treat'; e.tt = 0; v.in.thr = 0; v.in.brk = 1; v.in.hand = true; e.medics = [medic(e, 0), medic(e, 1)]; e.arrive = t; e.eta = t - e.t0; goVictim(e); }
         else {
           driveUnit(e, dt, e.tx, e.tz, Math.min(v.spec.maxSpd, 17));
-          if (t - e.t0 > 80 && !e.warped) { e.warped = true; const rp = C.nearestRoadPoint(e.tx + 30, e.tz, okSeg); if (rp) { v.x = rp.x; v.z = rp.z; v.y = rp.y; v.yaw = Math.atan2(rp.dx, rp.dz); v.spd = 6; } }
+          if (t - e.t0 > 110 && !e.warped) { e.warped = true; const rp = C.nearestRoadPoint(e.tx + 30, e.tz, okSeg); if (rp) { v.x = rp.x; v.z = rp.z; v.y = rp.y; v.yaw = Math.atan2(rp.dx, rp.dz); v.spd = 6; } }
         }
       } else if (e.st === 'treat') {
         v.in.thr = 0; v.in.brk = 1; v.in.hand = true;
@@ -239,14 +254,16 @@
       } else if (e.st === 'load') {
         if (e.medics.every(a => a.tx === undefined)) {
           for (const a of e.medics) P.removeActor(a); e.medics = []; e.st = 'leave'; e.lt = t; e.leaveT = t;
-          for (const x of e.list) { const eta = (e.arrive || t) - e.t0; setTimeout(() => resolve(x, eta), 7000); }
+          for (const x of e.list) { const eta = (e.arrive || t) - e.t0 + (e.extra || 0); if (x.isPlayer) { setTimeout(() => { Cb.downed = null; if (!Cb.screen) Cb.arrest('제압'); }, 2500); continue; } setTimeout(() => resolve(x, eta), 7000); }
           if (H) H.toast('환자 이송 중 · ' + HOSP.name + '으로', 'ok');
         }
       } else if (e.st === 'leave') {
-        if (!e.gx || hyp(e.gx - v.x, e.gz - v.z) < 25) { const a = Math.random() * 6.283, rp = C.nearestRoadPoint(v.x + Math.sin(a) * 280, v.z + Math.cos(a) * 280, okSeg); e.gx = rp ? rp.x : v.x + 200; e.gz = rp ? rp.z : v.z; e.rpT = 0; }
+        const hs2 = SG.economy && SG.economy.hospital; if (hs2 && !e.gx) { e.gx = hs2.road.x; e.gz = hs2.road.z; e.rpT = 0; e.home = true; }
+        if (e.home && hyp(e.gx - v.x, e.gz - v.z) < 20) { V.remove(v); for (const a of e.medics) P.removeActor(a); Cb.ems.splice(i, 1); continue; }
+        if (!e.home && (!e.gx || hyp(e.gx - v.x, e.gz - v.z) < 25)) { const a = Math.random() * 6.283, rp = C.nearestRoadPoint(v.x + Math.sin(a) * 280, v.z + Math.cos(a) * 280, okSeg); e.gx = rp ? rp.x : v.x + 200; e.gz = rp ? rp.z : v.z; e.rpT = 0; }
         driveUnit(e, dt, e.gx, e.gz, 17);
         const d = hyp(v.x - Pl.x, v.z - Pl.z);
-        if (t - e.leaveT > 40 || (t - e.leaveT > 6 && d > 120 && !G.sphereVisible(v.x, 1, v.z, 6)) || d > 360) { V.remove(v); Cb.ems.splice(i, 1); }
+        if ((!e.home && t - e.leaveT > 40) || (t - e.leaveT > 6 && d > 120 && !G.sphereVisible(v.x, 1, v.z, 6)) || d > 360 || t - e.leaveT > 150) { V.remove(v); Cb.ems.splice(i, 1); }
       }
     }
   }
@@ -342,9 +359,20 @@
     }
   }
   function hurtPlayer(dmg, t) {
+    if (Cb.downed) return;
     Cb.hp = Math.max(0, Cb.hp - dmg); Cb.hpT = t; Cb.hurtT = 0.55; Pl.shake = Math.min(1, Pl.shake + 0.35); sfx('thud');
-    if (Cb.hp <= 0 && !Cb.screen) Cb.arrest('제압');
+    if (Cb.hp <= 0 && !Cb.screen) {
+      const hs = SG.economy && SG.economy.hospital;
+      if (!hs) { Cb.arrest('제압'); return; }
+      // 총상으로 쓰러짐 → 119 구급차가 병원에서 출동해 응급처치한 뒤 제압·송치
+      const vc = { isPlayer: true, id: ++nid, x: Pl.x, y: Pl.y, z: Pl.z, yaw: Pl.yaw, part: 'torso', called: true, hide: false, outcome: 'x' };
+      Cb.downed = vc; Pl.frozen = true; Pl.spd = 0; Cb.armed = false;
+      if (H) { H.banner('쓰러졌다', '총상 · 119 구급차를 기다리는 중', 3.2, '#ff6b7a'); }
+      dispatch(vc);
+      if (!vc.ems) { Cb.downed = null; Cb.arrest('제압'); }
+    }
   }
+  Cb._hurtPlayer = hurtPlayer;
   function copFire(k, d, t) {
     const sw = k.kind === 'swat', fx = Math.sin(k.yaw), fz = Math.cos(k.yaw), mx = k.x + fx * 0.7, my = k.y + 1.25, mz = k.z + fz * 0.7;
     const p = clamp((sw ? 0.62 : 0.5) - d * 0.009 - (Pl.spd > 4.5 ? 0.2 : 0) - (Cb.aimK > 0.5 ? 0.05 : 0) - (Pl.veh ? 0.1 : 0), 0.08, 0.7), hit = Math.random() < p;
@@ -465,6 +493,7 @@
   }
   function release(mode) {
     if (!Cb.screen) return;
+    Cb.downed = null;
     const A = Cb.A || { years: 0 }, res = Cb.last || { fine: 0 }, M = SG.missions; let yrs = A.years, note = '';
     if (mode === 'served' && yrs >= 1 && Math.random() < 0.4) { const cut = yrs / 3; yrs -= cut; note = '모범수 가석방 · ' + fmtYears(cut).replace('징역 ', '') + ' 감형'; }
     el.arrest.classList.add('hide'); Cb.screen = false; SG.app.autoPause = undefined; Cb.A = null;
