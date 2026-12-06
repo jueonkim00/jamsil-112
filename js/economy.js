@@ -24,6 +24,8 @@
     if (!b) return null; const p = wp(b, 0, 3.4); return { x: p[0], z: p[1], yaw: Math.atan2(b.fx, b.fz) };
   };
   Ec.rank = () => RANKS[rankOf()];
+  Ec.rankFor = (pts, irr) => RANKS[irr ? 4 : RT.reduce((r, t, i) => pts >= t ? i : r, 0)];
+  Ec.outfits = OUTFITS;
   Ec.rankIdx = rankOf;
   function addPts(n) {
     const r0 = rankOf(); Ec.pts += n; if (Ec.pts >= RT[4]) Ec.irr = true; dirty = true;

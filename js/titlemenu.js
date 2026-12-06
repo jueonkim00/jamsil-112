@@ -45,6 +45,42 @@
       else if (mode === 'set' && (c === 'Enter' || c === 'ArrowRight' || c === 'ArrowLeft' || c === 'Space')) { cycle(); e.preventDefault(); }
     }
   });
-  render();
+
+  // ---------- 내 프로필 카드 (왼쪽): 캐릭터 + 현금·은행·벌점 등 ----------
+  const won = n => '₩' + Math.round(n).toLocaleString('ko-KR');
+  const rd = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const hex = n => '#' + ('000000' + n.toString(16)).slice(-6);
+  const card = el('div', 'tprofile'); card.id = 'tprofile'; $('title').appendChild(card);
+  function avatar(shirt, pants) {
+    const c = document.createElement('canvas'); c.width = 96; c.height = 150; c.className = 'tavatar';
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    const R = (col, a, b, w, h) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
+    const skin = '#e8b88f', hair = '#1a1512', shade = 'rgba(0,0,0,.16)';
+    R('rgba(0,0,0,.28)', 20, 138, 56, 7);                       // 바닥 그림자
+    R(pants, 28, 84, 17, 50); R(pants, 51, 84, 17, 50); R(shade, 45, 84, 6, 50);   // 다리
+    R('#14161c', 26, 128, 20, 8); R('#14161c', 50, 128, 20, 8);   // 신발
+    R(shirt, 24, 40, 48, 46); R(shade, 24, 76, 48, 10);          // 몸통
+    R(shirt, 10, 42, 14, 40); R(shirt, 72, 42, 14, 40); R(shade, 10, 42, 3, 40); R(skin, 10, 80, 14, 10); R(skin, 72, 80, 14, 10);   // 팔·손
+    R(skin, 30, 6, 36, 36); R(hair, 30, 4, 36, 12); R(hair, 28, 8, 4, 18); R(hair, 64, 8, 4, 18);   // 머리
+    R('#1a1512', 38, 24, 5, 6); R('#1a1512', 54, 24, 5, 6); R('#b5735a', 43, 34, 10, 3);   // 눈·입
+    return c;
+  }
+  function refreshProfile() {
+    const s = rd('jamsil112-save-v1'), l = rd('jamsil112-law-v1'), j = rd('jamsil112-jobs-v1'), Ec = SG.economy;
+    const out = Ec && Ec.outfits ? Ec.outfits[((s && s.outfit | 0) || 0) % Ec.outfits.length] : [0xd9a21c, 0x27324c];
+    const money = s ? s.money | 0 : 100000, bank = s ? s.bank | 0 : 0, homes = s && s.homes ? Object.keys(s.homes).length : 0;
+    const rank = Ec && Ec.rankFor ? Ec.rankFor(s ? +s.pts || 0 : 0, !!(s && s.irr)) : '';
+    const day = s && typeof s.tod === 'number' ? (s.day | 0) + 1 : 1, hh = s && typeof s.tod === 'number' ? Math.floor(s.tod) : 17, mm = s && typeof s.tod === 'number' ? Math.floor((s.tod - hh) * 60) : 24;
+    const key = [money, bank, homes, rank, out[0], l && l.pts, j && j.done, day, hh].join('|');
+    if (card._key === key) return; card._key = key;
+    const row = (a, b) => '<div><span>' + a + '</span><b>' + b + '</b></div>';
+    card.textContent = '';
+    const top = el('div', 'tp-top'); top.appendChild(avatar(hex(out[0]), hex(out[1])));
+    top.appendChild(el('div', 'tp-id', '<small>플레이어</small><strong>김주언</strong><em>' + (s ? day + '일차 · ' + hh + ':' + (mm < 10 ? '0' : '') + mm : '새 게임') + '</em>'));
+    card.appendChild(top);
+    card.appendChild(el('div', 'tp-rows', row('현금', won(money)) + row('은행', won(bank)) + row('내 집', homes + ' / 3') + row('범죄 프로필', rank || '-') + row('벌점', (l && l.pts | 0) + '점') + (j && j.done ? row('알바', j.done + '회') : '')));
+  }
+  render(); refreshProfile();
+  setInterval(() => { if (SG.app && SG.app.state === 'title') refreshProfile(); }, 700);
   setInterval(() => { if (mode === 'main' && !loading && root.children.length !== items().length) { sel = Math.min(sel, items().length - 1); render(); } }, 300);
 })();
