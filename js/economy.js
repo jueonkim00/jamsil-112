@@ -161,7 +161,9 @@
       let len = 0; for (let i = 1; i < pts.length; i++) len += hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
       if (len < 30) len = hyp(d.road.x - tx, d.road.z - tz) * 1.3;
       const spd = kind === 'ems' ? 15 : 20; let v = null, extra = 0;
-      if (len <= 900) { let k = -1, bz = -1e9; d.cars.forEach((c, i) => { if (c && !c.dead && c.ctrl === 'parked' && (!c.stall || c.stall.floor === 0)) { const q = c.stall ? c.stall.lz : 0; if (q > bz) { bz = q; k = i; } } }); if (k >= 0) { v = d.cars.splice(k, 1)[0]; v.ctrl = 'police'; v.sleep = false; v.keep = true; } }
+      if (len <= 900) { let k = -1, bz = -1e9; d.cars.forEach((c, i) => { if (c && !c.dead && c.ctrl === 'parked' && (!c.stall || c.stall.floor === 0)) { const q = c.stall ? c.stall.lz : 0; if (q > bz) { bz = q; k = i; } } });
+        if (k < 0) { let bf = 99; d.cars.forEach((c, i) => { if (c && !c.dead && c.ctrl === 'parked' && c.stall && c.stall.floor < bf) { bf = c.stall.floor; k = i; } }); }   // 1층이 비면 위층 차가 램프로 내려온다
+        if (k >= 0) { v = d.cars.splice(k, 1)[0]; v.ctrl = 'police'; v.sleep = false; v.keep = true; if (v.stall) { const st = v.stall; st.car = null; v.stall = null; if (st.floor > 0 && d.tw && SG.parking) SG.parking.descend(v, d.tw, st); } } }
       if (!v) {
         let sx = d.road.x, sz = d.road.z;
         if (len > 900 && pts.length > 1) { let acc = 0, i = pts.length - 1; for (; i > 0; i--) { acc += hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (acc > 600) break; } sx = pts[i][0]; sz = pts[i][1]; extra = (len - 600) / spd; }

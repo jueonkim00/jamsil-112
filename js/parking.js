@@ -182,7 +182,50 @@
       }
     }
   }
+  // ---------- 타워 위층 차 출동: 램프를 따라 내려와 게이트 앞에서 일반 주행으로 넘긴다 ----------
+  P.desc = [];
+  const HX = (BX0 + BX1) / 2, STRIP = HD - 3.5;
+  P.descend = function (v, T, stall) {
+    const s = T.s, wp = (lx, lz) => [s.cx + s.rx * lx + s.fx * lz, s.cz + s.rz * lx + s.fz * lz];
+    const pts = [], add = (lx, lz, f) => { const q = wp(lx, lz); pts.push({ x: q[0], z: q[1], y: s.y + f * H, spd: 5.5 }); };
+    let f = stall.floor; const sz = stall.lz;
+    add(0, sz, f);
+    let first = true;
+    while (f >= 1) {
+      const side = f % 2 ? 1 : -1, ztop = f % 2 ? RZ0 : RZ1, zs = ztop < 0 ? -STRIP : STRIP;
+      if (first) { add(0, zs, f); first = false; } else add(-side * HX, zs, f);   // 이전 램프 끝에서 반대편 램프로 띠 구간 횡단
+      add(side * HX, zs, f); add(side * HX, ztop, f);
+      add(side * HX, -ztop, f - 1);
+      pts[pts.length - 1].spd = 5;
+      f--;
+    }
+    add(HX, STRIP, 0); add(0, HD + 6, 0); pts[pts.length - 1].spd = 6; pts[pts.length - 1].end = true;
+    // 첫 점은 차가 이미 있는 자리이므로 건너뛴다
+    pts.shift();
+    const mv = { v, pts, i: 0, y0: v.y, x0: v.x, z0: v.z, T }; v.descMv = mv; v.kin = true; v.sleep = false; v.keep = true; v.in.thr = 0; v.in.brk = 0;
+    P.desc.push(mv); return mv;
+  };
+  function stepDesc(mv, dt) {
+    const v = mv.v, p = mv.pts[mv.i], V = SG.veh;
+    if (v.dead || v.used || v.ctrl === 'player' || !V.list.includes(v)) { v.descMv = null; return true; }
+    if (!v.kin) { v.descMv = null; return true; }
+    const dx = p.x - v.x, dz = p.z - v.z, d = hyp(dx, dz), sp = Math.min(p.spd, (v.spdAbs || 0) + dt * 5);
+    v.spdAbs = sp; v.spd = sp;
+    const m = Math.min(d, sp * dt + 0.002);
+    if (d > 1e-3) { v.x += dx / d * m; v.z += dz / d * m; }
+    const tot = hyp(p.x - mv.x0, p.z - mv.z0) || 1, fr = SG.clamp(1 - d / tot, 0, 1);
+    v.y = mv.y0 + (p.y - mv.y0) * fr;
+    v.yaw += SG.wrapPi(Math.atan2(dx, dz) - v.yaw) * (1 - Math.exp(-dt * 5));
+    V.place(v, v.y + 0.6);
+    v.vx = Math.sin(v.yaw) * v.spd; v.vz = Math.cos(v.yaw) * v.spd;
+    if (d < 0.6) {
+      mv.x0 = p.x; mv.z0 = p.z; mv.y0 = p.y; mv.i++;
+      if (mv.i >= mv.pts.length) { v.kin = false; v.descMv = null; v.spdAbs = 0; v.vx = Math.sin(v.yaw) * 6; v.vz = Math.cos(v.yaw) * 6; v.spd = 6; return true; }
+    }
+    return false;
+  }
   P.update = function (dt, px, pz) {
+    for (let i = P.desc.length - 1; i >= 0; i--) if (stepDesc(P.desc[i], dt)) P.desc.splice(i, 1);
     if (!P.lots.length) return;
     const A = SG.app, TR = SG.traffic, V = SG.veh, t = A.t;
     for (const lot of P.lots) {

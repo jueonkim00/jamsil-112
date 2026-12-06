@@ -433,7 +433,7 @@
       return;
     }
     const R=SG.rng(id+17591),palace=cx> -355&&cx<145&&cz< -1095&&cz> -1825;
-    const STY=b.n==='타워730'?{typ:'f_glassC',body:0xb9c3ca,roof:0x8d9290}:null;
+    const STY=b.n==='타워730'?{typ:'f_glassC',body:0xb9c3ca,roof:0x8d9290}:(!synthetic&&SG.landmarks?SG.landmarks.style(b,cx,cz):null);
     const typ=STY?STY.typ:palace?'f_palace':b.h>=60?R.pick(['f_glassA','f_glassB','f_glassC','f_office','f_apt']):b.h>=29?R.pick(facadeNames.slice(4)):R.pick(facadeNames.slice(0,5));
     const bodyCol=STY?STY.body:R.pick(palette),roofCol=STY?STY.roof:palace?0x504e4b:R.pick([0x8d9290,0xa7a6a1,0x98a29c,0x838f8b,0x76958b,0xa7aba8]),floor=Math.max(1,Math.round(b.h/3.55))*.25;
     let bottom=base-.38;
@@ -475,7 +475,7 @@
   W.buildBuildings=(begin,end)=>{
     for(let i=begin;i<Math.min(end,map.buildings.length);i++){
       const b=map.buildings[i];
-      if(C.isSurfaceBuilding(b)&&!C.buildingOnRoad(b))building(b,i,false);else if(C.isSurfaceBuilding(b))W.stats.bldSkip=(W.stats.bldSkip||0)+1;
+      if(C.isSurfaceBuilding(b)&&!C.buildingOnRoad(b)&&!(SG.keepout&&SG.keepout.hit(b)))building(b,i,false);else if(C.isSurfaceBuilding(b))W.stats.bldSkip=(W.stats.bldSkip||0)+1;
     }
   };
   function fillGaps(){

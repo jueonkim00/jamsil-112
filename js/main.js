@@ -74,10 +74,9 @@
       steps.push(['서울 건물 ' + end.toLocaleString('ko-KR') + ' / ' + total.toLocaleString('ko-KR'), () => W.buildBuildings(start, end)]);
     }
     steps.push(['명소와 거리 풍경을 더하는 중…', () => W.buildDetails()]);
-    steps.push(['네온사인을 켜는 중…', () => { SG.metroScene.pre();for (const m of MODS) if (SG[m] && SG[m].pre) SG[m].pre(); T.finalize(); }]);
+    steps.push(['네온사인을 켜는 중…', () => { SG.metroScene.pre();for (const m of MODS) if (SG[m] && SG[m].pre) SG[m].pre(); W.plantTrees(); T.finalize(); }]);
     steps.push(['도시를 구역별로 묶는 중…', () => { W.finalize(); W.initDyn(); }]);
     steps.push(['시동을 거는 중…', () => { SG.metroScene.init();SG.busCab.init();for (const m of MODS) if (SG[m] && SG[m].init) SG[m].init(); E.apply(); }]);
-    steps.push(['가로수를 심는 중…', () => W.plantTrees()]);
     let i = 0; const t0 = performance.now();
     const next = () => {
       if (i >= steps.length) { A.loadMs = performance.now() - t0; ready(); return; }
@@ -86,7 +85,7 @@
     };
     next();
   }
-  const MODS = ['veh', 'people', 'traffic', 'player', 'police', 'combat', 'economy', 'circuit', 'law', 'jobs', 'prison', 'missions', 'hud', 'audio'];
+  const MODS = ['veh', 'people', 'traffic', 'player', 'police', 'combat', 'economy', 'landmarks', 'circuit', 'law', 'jobs', 'prison', 'missions', 'hud', 'audio'];
   const UPD = ['player', 'veh', 'traffic', 'people', 'police', 'combat', 'economy', 'circuit', 'law', 'jobs', 'prison', 'missions'];
 
   function ready() {
