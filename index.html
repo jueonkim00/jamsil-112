@@ -345,11 +345,11 @@
   body:has(#busConsole:not([hidden])) :is(#obj,#prompt){visibility:hidden}
   @media(max-width:580px){#busConsole{width:min(230px,58vw)}#busSequence li{font-size:10px}.bus-destination strong{font-size:18px}#busConsole footer{padding-bottom:5px}}
 
-#xhair{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;z-index:30;opacity:.8;transition:transform .12s}
-#xhair:before,#xhair:after{content:"";position:absolute;background:#ff4a3d;box-shadow:0 0 0 1px #000}
-#xhair:before{left:12px;top:0;width:2px;height:26px;clip-path:polygon(0 0,100% 0,100% 38%,0 38%,0 62%,100% 62%,100% 100%,0 100%)}
-#xhair:after{top:12px;left:0;height:2px;width:26px;clip-path:polygon(0 0,38% 0,38% 100%,0 100%,62% 0,100% 0,100% 100%,62% 100%)}
-#xhair.aim{transform:scale(.55);opacity:1}
+#xhair{position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;z-index:30;opacity:1;transition:transform .12s;background:radial-gradient(circle,#ff2a1f 0 2.2px,transparent 3px);filter:drop-shadow(0 0 1.2px #000) drop-shadow(0 0 1.2px #000) drop-shadow(0 0 5px rgba(255,50,35,.85))}
+#xhair:before,#xhair:after{content:"";position:absolute}
+#xhair:before{left:21px;top:0;width:4px;height:46px;background:linear-gradient(#ff2a1f 0 34%,transparent 34% 66%,#ff2a1f 66%)}
+#xhair:after{top:21px;left:0;height:4px;width:46px;background:linear-gradient(90deg,#ff2a1f 0 34%,transparent 34% 66%,#ff2a1f 66%)}
+#xhair.aim{transform:scale(.6);opacity:1}
 #gunhud{position:fixed;right:18px;bottom:18px;z-index:30;background:rgba(10,12,18,.72);color:#fff;padding:10px 14px;border-radius:10px;font:600 15px/1.35 system-ui,sans-serif;pointer-events:none}
 #gunhud small{display:block;font-weight:400;font-size:11px;opacity:.7;margin-top:3px}
 #chasehud{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:30;background:rgba(40,8,12,.78);color:#ffd9d9;padding:6px 14px;border-radius:999px;font:600 13px system-ui,sans-serif;pointer-events:none}
@@ -413,7 +413,7 @@
 #arrestBtns button.kb { background: #3b82f6 !important; }
 .srow.kb { background: rgba(255,255,255,.14) !important; }
 .mitem.kb, .mchip.kb, #mapsearch.kb { background: rgba(255,203,128,.18) !important; }
-#pause, #pause *, #arrest, #arrest *, #bigmap, #bigmap *, #menu, #menu * { cursor: none !important; pointer-events: none !important; }
+#c { cursor: none; }   /* 마우스 커서는 인게임 화면에서만 숨긴다. 지도·메뉴·일시정지 등 창에서는 보이고 클릭된다 */
 #title .ti2 { pointer-events: auto; cursor: pointer; }   /* 타이틀은 마우스로도 눌러진다 (돌아가기 포함) */
 #mapstage::after { content: ''; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,.45); pointer-events: none; opacity: .8; }
 #mapkeys { position: absolute; right: 14px; bottom: 14px; padding: 8px 12px; border-radius: 10px; background: rgba(23,34,51,.92); border: 1px solid #3a4b66; color: #c8d3e6; font: 600 12px/1.6 system-ui, sans-serif; pointer-events: none; }
