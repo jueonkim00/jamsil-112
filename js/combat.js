@@ -11,6 +11,32 @@
     armed: false, ammo: 12, mag: 12, aimK: 0, reload: 0, cool: 0, lastShot: -9, victims: [], ems: [], cops: [], vans: [], fx: [],
     chaseT: 0, swatOn: false, rec: newRec(), screen: false, wave: 0
   };
+  // ---------- 무기 3종: 권총(기본 지급) · 샷건 · 소총 (총기점에서 구매) ----------
+  const WP = {
+    pistol: { name: '권총', mag: 12, cool: 0.17, pel: 1, sp: 0.035, spA: 0.004, range: 140, auto: false, rl: 1.3, price: 0, box: 12, resMax: 60, resStart: 36, ammoCost: 6000, mesh: 'mGun', sc: 1.8, fwd: 0.55, kick: 1, noise: 45 },
+    shotgun: { name: '샷건', mag: 6, cool: 0.85, pel: 8, sp: 0.13, spA: 0.085, range: 34, auto: false, rl: 2.1, price: 120000, box: 6, resMax: 30, resStart: 12, ammoCost: 9000, mesh: 'mShot', sc: 1.35, fwd: 0.5, kick: 2.4, noise: 70 },
+    rifle: { name: '소총', mag: 30, cool: 0.095, pel: 1, sp: 0.06, spA: 0.012, range: 170, auto: true, rl: 1.9, price: 300000, box: 30, resMax: 150, resStart: 60, ammoCost: 15000, mesh: 'mRifle', sc: 1.35, fwd: 0.42, kick: 0.7, noise: 70 }
+  };
+  const WORDER = ['pistol', 'shotgun', 'rifle'];
+  Cb.WP = WP; Cb.WORDER = WORDER;
+  Cb.W = { pistol: { own: true, ammo: 12, reserve: 36 }, shotgun: { own: false, ammo: 0, reserve: 0 }, rifle: { own: false, ammo: 0, reserve: 0 } };
+  Cb.cur = 'pistol'; Cb.drawn = false; Cb.swapT = 0;
+  Cb.setWeapon = function (id, quiet) {
+    if (!WP[id] || !Cb.W[id].own || id === Cb.cur) return;
+    Cb.W[Cb.cur].ammo = Cb.ammo; Cb.W[Cb.cur].reserve = Cb.reserve;
+    Cb.cur = id; const w = Cb.W[id]; Cb.mag = WP[id].mag; Cb.ammo = w.ammo; Cb.reserve = w.reserve; Cb.reload = 0; Cb.swapT = SG.app.t + 2.2;
+    sfx('reload'); if (!quiet && H) H.tip(WP[id].name + ' · 우클릭 조준 · 좌클릭 발사 · R 장전 · Q 무기 교체', 2.6);
+  };
+  Cb.cycleWeapon = function () { const own = WORDER.filter(k => Cb.W[k].own); if (own.length < 2) return; Cb.setWeapon(own[(own.indexOf(Cb.cur) + 1) % own.length]); };
+  Cb.syncW = function () { Cb.W[Cb.cur].ammo = Cb.ammo; Cb.W[Cb.cur].reserve = Cb.reserve; };
+  Cb.giveWeapon = function (id) { const w = Cb.W[id]; if (!w) return; w.own = true; if (!w.ammo && !w.reserve) { w.ammo = WP[id].mag; w.reserve = WP[id].resStart; } Cb.setWeapon(id, true); };
+  Cb.saveW = function () { Cb.syncW(); return { cur: Cb.cur, w: Cb.W }; };
+  Cb.loadW = function (o) {
+    if (!o || !o.w) return;
+    for (const k of WORDER) if (o.w[k]) Object.assign(Cb.W[k], { own: !!o.w[k].own, ammo: o.w[k].ammo | 0, reserve: o.w[k].reserve | 0 });
+    Cb.W.pistol.own = true; const id = WP[o.cur] && Cb.W[o.cur].own ? o.cur : 'pistol';
+    Cb.cur = id; Cb.mag = WP[id].mag; Cb.ammo = Cb.W[id].ammo; Cb.reserve = Cb.W[id].reserve;
+  };
   const HOSP = { x: 11480, z: 4343, name: '서울아산병원' };   // 병원 건물은 economy.js 가 근처 도로변에 세운다   // 올림픽로43길 88 (풍납동) — 좌표는 위치 근사
   const VM_SIDE = 1, VM_PITCH = -1;
   const FIRE_AT = 20;                                          // 총을 쓴 수배자를 이 시간(초) 안에 못 잡으면 경찰이 발포
@@ -33,11 +59,15 @@
     g = new SG.GB(192);
     g.lay(0, 0, 0).c(0x16181c, 0).box(-0.035, -0.06, -0.15, 0.035, 0.06, 0.62, 63).box(-0.03, -0.2, 0.1, 0.03, -0.06, 0.2, 63).box(-0.04, -0.02, -0.3, 0.04, 0.07, -0.15, 63);
     Cb.mRifle = G.mesh('c_rifle', g.bake(), { cap: 24 });
+    g = new SG.GB(192);   // 샷건 (+z 가 총구)
+    g.lay(0, 0, 0).c(0x2b2d31, 0).box(-0.02, -0.015, -0.05, 0.02, 0.03, 0.62, 63).c(0x1d1f22, 0).box(-0.03, -0.035, 0.22, 0.03, 0.0, 0.42, 63)
+      .c(0x3a3f47, 0).box(-0.032, -0.03, -0.08, 0.032, 0.06, 0.2, 63).c(0x5a3b24, 0).box(-0.03, -0.065, -0.34, 0.03, 0.035, -0.05, 63).c(0x0b0c0e, 0).box(-0.012, 0.0, 0.62, 0.012, 0.025, 0.66, 63);
+    Cb.mShot = G.mesh('c_shot', g.bake(), { cap: 24 });
     const css = document.createElement('style');
     css.textContent = '#hurt{position:fixed;inset:0;pointer-events:none;z-index:29;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(190,20,20,.55) 100%);opacity:0;transition:opacity .35s}#hpbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:240px;height:9px;border-radius:5px;background:rgba(0,0,0,.55);z-index:30;overflow:hidden;pointer-events:none}#hpbar i{display:block;height:100%;background:linear-gradient(90deg,#e5484d,#f0b23c,#7ad07a)}#hitm{position:fixed;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;z-index:31;pointer-events:none;opacity:0;transition:opacity .15s}#hitm:before,#hitm:after{content:"";position:absolute;left:14px;top:2px;width:2px;height:26px;background:#fff;transform:rotate(45deg);box-shadow:0 0 3px #000}#hitm:after{transform:rotate(-45deg)}#hitm.on{opacity:1;transition:none}#arrestBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:560px){#arrestBtns{grid-template-columns:1fr}}#arrestBtns button{padding:11px 13px;border:0;border-radius:10px;background:#2b3444;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer;text-align:left}#arrestBtns button:hover{background:#3b82f6}#arrestBtns button small{display:block;font-weight:400;opacity:.65;font-size:11px;margin-top:2px}#arrestBtns kbd{display:inline-block;min-width:22px;margin-right:9px;padding:1px 6px;border-radius:5px;background:#0d1117;color:#8fb7ff;font:700 13px system-ui;text-align:center}#arrestBtns button[disabled]{opacity:.35;cursor:default}#arrestBtns button[disabled]:hover{background:#2b3444}';
     document.head.appendChild(css);
     document.body.insertAdjacentHTML('beforeend', '<div id="hurt"></div><div id="hpbar" class="hide"><i></i></div><div id="hitm"></div>');
-    const rows = [['W A S D', '이동'], ['Shift', '달리기'], ['Space', '점프 / 차량 핸드브레이크'], ['F', '차량 타기 · 내리기'], ['H', '경적'], ['C', '시점 전환'], ['마우스', '시점 (화면 클릭하면 마우스 잠금)'], ['M', '지도'], ['N', '라디오 채널'], ['P · Esc', '일시정지'], ['Q', '권총 꺼내기 · 집어넣기'], ['우클릭', '조준'], ['좌클릭', '발사'], ['R', '장전 (차량에서는 도로 복귀)'], ['G', '응급 키트 (체력 +50)'], ['E', 'ATM · 편의점 강도 · 카센터 · 장물 판매'], ['J', '알바 (택배·택시, 차 탄 채로)'], ['Y', '옷 갈아입기 (경찰 눈 피하기)'], ['K', '이 창 열기 · 닫기']];
+    const rows = [['W A S D', '이동'], ['Shift', '달리기'], ['Space', '점프 / 차량 핸드브레이크'], ['F', '차량 타기 · 내리기'], ['H', '경적'], ['C', '시점 전환'], ['마우스', '시점 (화면 클릭하면 마우스 잠금)'], ['M', '지도'], ['N', '라디오 채널'], ['P · Esc', '일시정지'], ['Q · 1 2 3', '무기 교체 (권총·샷건·소총)'], ['우클릭', '조준'], ['좌클릭', '발사'], ['R', '장전 (차량에서는 도로 복귀)'], ['G', '응급 키트 (체력 +50)'], ['E', 'ATM · 편의점 강도 · 카센터 · 장물 판매'], ['J', '알바 (택배·택시, 차 탄 채로)'], ['Y', '옷 갈아입기 (경찰 눈 피하기)'], ['K', '이 창 열기 · 닫기']];
     document.body.insertAdjacentHTML('beforeend', '<div id="khint" class="hide">K 조작키</div><div id="keyhelp" class="hide"><b>조작키</b><table>' + rows.map(r => '<tr><td><kbd>' + r[0] + '</kbd></td><td>' + r[1] + '</td></tr>').join('') + '</table><small>체포되면 1~4 숫자키로 선택 · K 로 닫기</small></div>');
     const css2 = document.createElement('style');
     css2.textContent = '#khint{position:fixed;left:16px;top:16px;z-index:30;padding:4px 10px;border-radius:999px;background:rgba(10,12,18,.62);color:#cfd8e6;font:600 12px system-ui;pointer-events:none}#keyhelp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:55;width:min(420px,90vw);padding:18px 22px;border-radius:14px;background:rgba(12,16,24,.94);color:#eee;font:14px system-ui;box-shadow:0 18px 60px #000;pointer-events:none}#keyhelp b{font-size:17px;display:block;margin-bottom:8px}#keyhelp table{width:100%;border-collapse:collapse}#keyhelp td{padding:4px 0}#keyhelp td:first-child{width:38%}#keyhelp kbd{padding:2px 8px;border-radius:5px;background:#252c3a;color:#8fb7ff;font:700 12px system-ui}#keyhelp small{display:block;margin-top:10px;opacity:.55;font-size:11px}';
@@ -72,41 +102,44 @@
   function partOf(rel, h) { const q = rel / h; return q > 0.82 ? 'head' : q > 0.45 ? 'torso' : 'limb'; }
   function addFx(f) { Cb.fx.push(f); }
   function shoot(t) {
-    const c = G.cam; let dx = c.tx - c.x, dy = c.ty - c.y, dz = c.tz - c.z, l = hyp(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
-    const sp = Cb.aimK > 0.5 ? 0.004 : 0.035;
-    dx += (Math.random() - 0.5) * sp * 2; dy += (Math.random() - 0.5) * sp * 2; dz += (Math.random() - 0.5) * sp * 2; l = hyp(dx, dy, dz); dx /= l; dy /= l; dz /= l;
-    const ox = c.x, oy = c.y, oz = c.z, R = 140, wf = C.rayHit(ox, oy, oz, ox + dx * R, oy + dy * R, oz + dz * R), tw = wf < 1 ? wf * R : R;
-    const tmin = Math.max(0, hyp(Pl.x - ox, Pl.z - oz) - 0.6);
-    let best = null, bt = tw;
-    for (const p of P.list) { const h = 1.72 * p.h, r = rayCap(p, ox, oy, oz, dx, dy, dz, 0.3, h, tmin, bt); if (r && r.t < bt) { bt = r.t; best = { kind: 'ped', o: p, part: partOf(r.rel, h) }; } }
-    for (const k of Cb.cops) { if (k.down > 0) continue; const r = rayCap(k, ox, oy, oz, dx, dy, dz, 0.32, 1.75, tmin, bt); if (r && r.t < bt) { bt = r.t; best = { kind: 'cop', o: k, part: partOf(r.rel, 1.75) }; } }
-    const hp = [ox + dx * bt, oy + dy * bt, oz + dz * bt];
+    const w = WP[Cb.cur], c = G.cam; let bx = c.tx - c.x, by = c.ty - c.y, bz = c.tz - c.z, bl = hyp(bx, by, bz) || 1; bx /= bl; by /= bl; bz /= bl;
+    const sp = Cb.aimK > 0.5 ? w.spA : w.sp, ox = c.x, oy = c.y, oz = c.z, R = w.range, tmin = Math.max(0, hyp(Pl.x - ox, Pl.z - oz) - 0.6);
     const fx = Math.sin(Pl.yaw), fz = Math.cos(Pl.yaw), mx = Pl.x + fx * 0.6, my = Pl.y + 1.24, mz = Pl.z + fz * 0.6;
-    addFx({ k: 'tracer', a: [mx, my, mz], b: hp, t: 0.07 }); addFx({ k: 'flash', a: [mx, my, mz], t: 0.06 }); addFx({ k: 'spark', a: hp, t: 0.18 });
-    Cb.ammo--; Cb.cool = 0.17; Cb.lastShot = t; Cb.rec.shots++;
-    Pl.camPitch = Math.max(-0.22, Pl.camPitch - 0.05); Pl.camYaw += (Math.random() - 0.5) * 0.012; Pl.shake = Math.min(1, Pl.shake + 0.16); Cb.kick = 1;
-    sfx('shot'); panic(Pl.x, Pl.z, 45, 8);
-    if (t - (Cb.rep || -9) > 3) { Cb.rep = t; Po.report('gun', 28 * (1 + 0.25 * Math.min(4, Cb.priors))); }
-    if (best) { Cb.hitT = 0.15; if (el.hitm) { el.hitm.classList.add('on'); setTimeout(() => el.hitm.classList.remove('on'), 120); } }
-    if (best && best.kind === 'ped') hurtPed(best.o, best.part);
-    else if (best && best.kind === 'cop') hurtCop(best.o, best.part);
+    let anyHit = false;
+    for (let n = 0; n < w.pel; n++) {
+      let dx = bx + (Math.random() - 0.5) * sp * 2, dy = by + (Math.random() - 0.5) * sp * 2, dz = bz + (Math.random() - 0.5) * sp * 2, l = hyp(dx, dy, dz); dx /= l; dy /= l; dz /= l;
+      const wf = C.rayHit(ox, oy, oz, ox + dx * R, oy + dy * R, oz + dz * R), tw = wf < 1 ? wf * R : R;
+      let best = null, bt = tw;
+      for (const p of P.list) { const h = 1.72 * p.h, r = rayCap(p, ox, oy, oz, dx, dy, dz, 0.3, h, tmin, bt); if (r && r.t < bt) { bt = r.t; best = { kind: 'ped', o: p, part: partOf(r.rel, h) }; } }
+      for (const k of Cb.cops) { if (k.down > 0) continue; const r = rayCap(k, ox, oy, oz, dx, dy, dz, 0.32, 1.75, tmin, bt); if (r && r.t < bt) { bt = r.t; best = { kind: 'cop', o: k, part: partOf(r.rel, 1.75) }; } }
+      const hp = [ox + dx * bt, oy + dy * bt, oz + dz * bt];
+      addFx({ k: 'tracer', a: [mx, my, mz], b: hp, t: 0.07 }); if (n < 3) addFx({ k: 'spark', a: hp, t: 0.18 });
+      if (best) { anyHit = true; if (best.kind === 'ped') hurtPed(best.o, best.part); else hurtCop(best.o, best.part); }
+    }
+    addFx({ k: 'flash', a: [mx, my, mz], t: 0.06 });
+    Cb.ammo--; Cb.cool = w.cool; Cb.lastShot = t; Cb.rec.shots++;
+    Pl.camPitch = Math.max(-0.3, Pl.camPitch - 0.05 * w.kick); Pl.camYaw += (Math.random() - 0.5) * 0.012 * w.kick; Pl.shake = Math.min(1, Pl.shake + 0.16 * w.kick); Cb.kick = Math.min(1.6, w.kick > 1 ? 1.4 : 1);
+    sfx('shot'); panic(Pl.x, Pl.z, w.noise, 8);   // 총을 쏘는 것만으로는 수배가 오르지 않는다. 사람이 맞아야 수배.
+    if (anyHit) { Cb.hitT = 0.15; if (el.hitm) { el.hitm.classList.add('on'); setTimeout(() => el.hitm.classList.remove('on'), 120); } }
   }
 
   function playerGun(dt, t) {
     const can = !Pl.veh && !Pl.tp && !Pl.frozen && !(H && H.modal());
     Cb.kick = Math.max(0, Cb.kick - dt * 7);
-    if (!can) { if (Pl.veh) Cb.armed = false; Cb.aimK = damp(Cb.aimK, 0, 10, dt); return; }
-    if (I.hit('KeyQ')) { Cb.armed = !Cb.armed; sfx('reload'); if (H) H.tip(Cb.armed ? '권총 · 우클릭 조준 · 좌클릭 발사 · R 장전 · Q 집어넣기' : '권총을 집어넣었다', 3.2); }
-    if (!Cb.armed) { Cb.aimK = damp(Cb.aimK, 0, 10, dt); return; }
-    const aim = I.down('Mouse2');
+    if (!can) { Cb.armed = false; Cb.drawn = false; Cb.aimK = damp(Cb.aimK, 0, 10, dt); return; }
+    Cb.armed = !Cb.screen;                                   // 걸어 다닐 땐 항상 무기를 갖고 있다 (차에 타면 자동으로 넣는다)
+    if (I.hit('KeyQ')) Cb.cycleWeapon();
+    for (let k = 0; k < 3; k++) if (I.hit('Digit' + (k + 1)) && !Cb.screen) Cb.setWeapon(WORDER[k]);
+    const w = WP[Cb.cur], aim = I.down('Mouse2');
     Cb.aimK = damp(Cb.aimK, aim ? 1 : 0, 9, dt);
+    Cb.drawn = Cb.aimK > 0.05 || t - Cb.lastShot < 4 || t < Cb.swapT;   // 겨누거나 쏜 직후에만 손에 든 모습
     if (aim) Pl.spd = Math.min(Pl.spd, 2.3);
     if (aim || t - Cb.lastShot < 0.9) Pl.yaw += wrapPi(Pl.camYaw - Pl.yaw) * Math.min(1, dt * 18);
     Cb.cool = Math.max(0, Cb.cool - dt);
-    if (Cb.reload > 0) { Cb.reload -= dt; if (Cb.reload <= 0) { const take = Math.min(Cb.mag - Cb.ammo, Cb.reserve); Cb.ammo += take; Cb.reserve -= take; } return; }
-    if (I.hit('KeyR') && Cb.ammo < Cb.mag && Cb.reserve > 0) { Cb.reload = 1.3; sfx('reload'); return; }
-    if (I.locked && I.hit('Mouse0') && Cb.cool <= 0) {
-      if (Cb.ammo <= 0) { sfx('dry'); Cb.cool = 0.3; if (Cb.reserve > 0) { Cb.reload = 1.3; sfx('reload'); } else if (H) H.tip('탄이 없다 · 쓰러뜨린 경찰이 떨어뜨린 탄창을 주워', 2.5); } else shoot(t);
+    if (Cb.reload > 0) { Cb.reload -= dt; if (Cb.reload <= 0) { const take = Math.min(Cb.mag - Cb.ammo, Cb.reserve); Cb.ammo += take; Cb.reserve -= take; Cb.syncW(); } return; }
+    if (I.hit('KeyR') && Cb.ammo < Cb.mag && Cb.reserve > 0) { Cb.reload = w.rl; sfx('reload'); return; }
+    if (I.locked && (w.auto ? I.down('Mouse0') : I.hit('Mouse0')) && Cb.cool <= 0) {
+      if (Cb.ammo <= 0) { sfx('dry'); Cb.cool = 0.3; if (Cb.reserve > 0) { Cb.reload = w.rl; sfx('reload'); } else if (H) H.tip('탄이 없다 · 총기점에서 탄약을 사거나 경찰이 떨어뜨린 탄창을 주워', 2.5); } else { shoot(t); Cb.syncW(); }
     }
   }
 
@@ -148,6 +181,7 @@
     const t = SG.app.t; Cb.pick.push({ x: k.x + 0.8, z: k.z, y: k.y, type: 'ammo', t });
     if (Math.random() < 0.6) Cb.pick.push({ x: k.x - 0.8, z: k.z + 0.4, y: k.y, type: 'kit', t });
   }
+  Cb.hurtPed = hurtPed;
   function hurtCop(k, part) {
     k.hp = (k.hp === undefined ? (k.kind === 'swat' ? 6 : 3) : k.hp) - (part === 'head' ? 3 : part === 'torso' ? 2 : 1);
     sfx('thud', k.x, k.z); k.flinch = 0.35;
@@ -309,7 +343,7 @@
   const allow = new Set();
   function pickShooters(t) {   // 동시에 쏠 수 있는 경찰은 가장 가까운 2명뿐, 나머지는 접근
     allow.clear();
-    const danger = (Cb.armed || Cb.rec.shots > 0) && !Cb.screen && Po.level >= 3; if (!danger) return;
+    const danger = (Cb.rec.shots > 0) && !Cb.screen && Po.level >= 3; if (!danger) return;
     const L = [];
     for (const k of Cb.cops) {
       if (k.leave || k.down > 0 || !(k.kind === 'swat' || Cb.chaseT >= FIRE_AT)) continue;
@@ -331,7 +365,7 @@
       }
       let hx = dx / d, hz = dz / d;
       if (k.sideT > t) { const c = Math.cos(k.side * 1.4), s = Math.sin(k.side * 1.4); const rx = hx * c - hz * s, rz = hx * s + hz * c; hx = rx; hz = rz; }
-      const t2 = SG.app.t, danger = (Cb.armed || Cb.rec.shots > 0) && !Cb.screen, fireOn = danger && (k.kind === 'swat' || Cb.chaseT >= FIRE_AT);
+      const t2 = SG.app.t, danger = (Cb.rec.shots > 0) && !Cb.screen, fireOn = danger && (k.kind === 'swat' || Cb.chaseT >= FIRE_AT);
       let shooting = false;
       if (allow.has(k)) shooting = true;
       k.laser = shooting && k.kind === 'swat' && !!k.warnT && t2 > k.warnT;
@@ -499,7 +533,9 @@
     if (mode === 'served' && yrs >= 1 && Math.random() < 0.4) { const cut = yrs / 3; yrs -= cut; note = '모범수 가석방 · ' + fmtYears(cut).replace('징역 ', '') + ' 감형'; }
     el.arrest.classList.add('hide'); Cb.screen = false; SG.app.autoPause = undefined; Cb.A = null;
     for (const vc of Cb.rec.v) vc.hide = true;
-    Cb.victims.length = 0; Cb.rec = newRec(); Cb.cops.length = 0; Cb.hp = 100; Cb.reserve = 36; Cb.kits = 2; Cb.ammo = Cb.mag; Cb.pick.length = 0;
+    Cb.victims.length = 0; Cb.rec = newRec(); Cb.cops.length = 0; Cb.hp = 100; Cb.kits = 2; Cb.pick.length = 0;
+    for (const k of WORDER) { const q = Cb.W[k]; if (!q.own) continue; q.ammo = WP[k].mag; q.reserve = Math.max(q.reserve, WP[k].resStart); }
+    { const q = Cb.W[Cb.cur]; Cb.mag = WP[Cb.cur].mag; Cb.ammo = q.ammo; Cb.reserve = q.reserve; }
     for (const u of Cb.vans) u.st = 'leave';
     Po.suspend(false); Po.stats.busted++;
     if (M) {
@@ -535,7 +571,7 @@
       const o = Cb.pick[i];
       if (t - o.t > 60) { Cb.pick.splice(i, 1); continue; }
       if (hyp(o.x - Pl.x, o.z - Pl.z) < 1.6 && Math.abs(o.y - Pl.y) < 2.5) {
-        if (o.type === 'ammo') { Cb.reserve = Math.min(60, Cb.reserve + 12); if (H) H.toast('탄창 +12', 'ok'); } else { Cb.kits = Math.min(4, Cb.kits + 1); if (H) H.toast('응급 키트 +1', 'ok'); }
+        if (o.type === 'ammo') { const w = WP[Cb.cur]; Cb.reserve = Math.min(w.resMax, Cb.reserve + w.box); Cb.syncW(); if (H) H.toast(w.name + ' 탄약 +' + w.box, 'ok'); } else { Cb.kits = Math.min(4, Cb.kits + 1); if (H) H.toast('응급 키트 +1', 'ok'); }
         sfx('reload'); Cb.pick.splice(i, 1);
       }
     }
@@ -550,9 +586,9 @@
   function ui() {
     if (!el.xhair) return;
     const show = Cb.armed && !Pl.veh && !Cb.screen;
-    el.xhair.classList.toggle('hide', !show); el.xhair.classList.toggle('aim', Cb.aimK > 0.5);
+    el.xhair.classList.toggle('hide', !(show && Cb.drawn)); el.xhair.classList.toggle('aim', Cb.aimK > 0.5);
     el.gunhud.classList.toggle('hide', !show);
-    if (show) el.gunhud.innerHTML = '<b>권총</b> ' + (Cb.reload > 0 ? '장전 중…' : Cb.ammo + ' / ' + Cb.reserve) + ' · 키트 ' + Cb.kits + (Cb.priors ? ' · 전과 ' + Cb.priors + '범' : '') + '<small>우클릭 조준 · 좌클릭 발사 · R 장전 · G 응급키트 · Q 집어넣기</small>';
+    if (show) el.gunhud.innerHTML = '<b>' + WP[Cb.cur].name + '</b> ' + (Cb.reload > 0 ? '장전 중…' : Cb.ammo + ' / ' + Cb.reserve) + ' · 키트 ' + Cb.kits + (Cb.priors ? ' · 전과 ' + Cb.priors + '범' : '') + '<small>우클릭 조준 · 좌클릭 발사 · R 장전 · Q·1·2·3 무기 · G 응급키트</small>';
     el.hpbar.classList.toggle('hide', Cb.hp >= 100 || Cb.screen); el.hpbar.firstChild.style.width = Cb.hp + '%';
     el.hurt.style.opacity = Cb.hurtT > 0 ? Math.min(1, Cb.hurtT * 2) : (Cb.hp < 35 && !Cb.screen ? 0.5 : 0);
     const lvl = Po.level > 0 && !Cb.screen;
@@ -582,10 +618,10 @@
       if (k.aim && !k.leave && k.down <= 0) heldGun(k.x, k.y, k.z, k.yaw, k.kind === 'swat');
     }
     // 플레이어 총
-    const vm = Cb.armed && !Pl.veh && !Pl.tp && !Cb.screen;
-    if (vm && Cb.aimK < 0.85) {   // 뻗은 오른손 끝에 쥔 권총
+    const vm = Cb.armed && Cb.drawn && !Pl.veh && !Pl.tp && !Cb.screen, wd = WP[Cb.cur];
+    if (vm && Cb.aimK < 0.85) {   // 뻗은 오른손 끝에 쥔 무기
       const cy = Math.cos(Pl.yaw), sy2 = Math.sin(Pl.yaw), kb = Cb.kick * 0.06;
-      G.draw(Cb.mGun, Pl.x + cy * 0.245 + sy2 * (0.55 - kb), Pl.y + 1.36, Pl.z - sy2 * 0.245 + cy * (0.55 - kb), Pl.yaw, 0.05 * Cb.kick, 0, 1.8, 1.8, 1.8, 1, 1, 1, 1);
+      G.draw(Cb[wd.mesh], Pl.x + cy * 0.245 + sy2 * (wd.fwd - kb), Pl.y + 1.36, Pl.z - sy2 * 0.245 + cy * (wd.fwd - kb), Pl.yaw, 0.05 * Cb.kick, 0, wd.sc, wd.sc, wd.sc, 1, 1, 1, 1);
     }
     if (vm && Cb.aimK > 0.3) {   // 조준하면 화면에 큼직한 1인칭 총이 보인다
       let fx = cam.tx - cam.x, fy = cam.ty - cam.y, fz = cam.tz - cam.z; const fl = hyp(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
@@ -593,7 +629,7 @@
       const d = 0.55 - 0.06 * kk, sx = 0.13 * k * VM_SIDE, sy = -0.13 - 0.025 * kk - rl2;
       const x = cam.x + fx * d + r0 * sx + ux * sy, y = cam.y + fy * d + uy * sy, z = cam.z + fz * d + r1 * sx + uz * sy;
       const yaw = Math.atan2(fx, fz) + 0.02 * k, pitch = VM_PITCH * Math.asin(fy) + 0.09 * kk;
-      G.draw(Cb.mView, x, y, z, yaw, pitch, 0, 0.85, 0.85, 0.85, 1, 1, 1, 1);
+      if (Cb.cur === 'pistol') G.draw(Cb.mView, x, y, z, yaw, pitch, 0, 0.85, 0.85, 0.85, 1, 1, 1, 1); else G.draw(Cb[wd.mesh], x, y, z, yaw, pitch, 0, 1.0, 1.0, 1.0, 1, 1, 1, 1);
       if (kk > 0.55) { const tx = x + fx * 0.4, ty = y + fy * 0.4 + 0.03, tz = z + fz * 0.4; G.glow(tx, ty, tz, 2.6, 255, 214, 120, 0); }
     }
     for (const o of Cb.pick) { const dx = o.x - cam.x, dz = o.z - cam.z; if (dx * dx + dz * dz > 6400) continue; const b = 0.25 + 0.08 * Math.sin(SG.app.t * 4); if (o.type === 'ammo') G.glow(o.x, o.y + 0.35, o.z, 1.5 + b, 255, 214, 90, 2); else G.glow(o.x, o.y + 0.35, o.z, 1.5 + b, 90, 255, 150, 2); }

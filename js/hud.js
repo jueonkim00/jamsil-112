@@ -394,7 +394,7 @@
   };
 
   // ---------- 지도 아이콘 ----------
-  const BL = { circuit: ['#ffd25a', 'F1'], gateprint:['#cea377','탁'], bus:['#77cba6','버'], fountain:['#82e4d8','물'], postcard:['#ffca91','엽'], depot: ['#ffd21f', '배'], taxi: ['#ff8a1f', '택'], race: ['#ff5a9e', '경'], market: ['#8cddaa', '장'], hotteok:['#e6aa66','호'], soundwalk:['#74ddcb','♪'], station: ['#f4f6fb', '역'], store: ['#8f7bff', '편'], home: ['#3fe0b5', '집'], cable: ['#ff6a5a', '케'], dealer: ['#e9a13a', '차'], mycar: ['#3fe0b5', '내'], hosp: ['#2fb67c', '+'], pstn: ['#2f6fe4', '112'], fire: ['#e5484d', '119'], atm: ['#1d9a6c', 'A'], garage: ['#7a5cff', '정'], fence: ['#35506b', '매'], prison: ['#7b8494', '감'] };
+  const BL = { circuit: ['#ffd25a', 'F1'], gateprint:['#cea377','탁'], bus:['#77cba6','버'], fountain:['#82e4d8','물'], postcard:['#ffca91','엽'], depot: ['#ffd21f', '배'], taxi: ['#ff8a1f', '택'], race: ['#ff5a9e', '경'], market: ['#8cddaa', '장'], hotteok:['#e6aa66','호'], soundwalk:['#74ddcb','♪'], station: ['#f4f6fb', '역'], store: ['#8f7bff', '편'], home: ['#3fe0b5', '집'], cable: ['#ff6a5a', '케'], dealer: ['#e9a13a', '차'], mycar: ['#3fe0b5', '내'], hosp: ['#2fb67c', '+'], pstn: ['#2f6fe4', '112'], fire: ['#e5484d', '119'], atm: ['#1d9a6c', 'A'], garage: ['#7a5cff', '정'], fence: ['#35506b', '매'], gun: ['#d9a21b', '총'], prison: ['#7b8494', '감'] };
   H.mapPois = [];   // 경제·법 시설(병원·경찰서·ATM·카센터·매입소·교도소 등) 지도 아이콘
   function icon(x, px, py, b, big) {
     const t = b.t;

@@ -44,13 +44,13 @@
   Ec.save = () => {
     if (!Ec.started || SG.app.state !== 'play') return;
     try {
-      const v = Pl.veh, o = { v: 1, money: M.money, bank: Ec.bank, priors: Cb ? Cb.priors : 0, pts: Ec.pts, irr: Ec.irr, outfit, homes: Ec.owned, tod: SG.env ? SG.env.tod : null, day: SG.env ? SG.env.day : 0, pos: { x: v ? v.x : Pl.x, z: v ? v.z : Pl.z, yaw: v ? v.yaw : Pl.yaw } };
+      const v = Pl.veh, o = { v: 1, money: M.money, bank: Ec.bank, priors: Cb ? Cb.priors : 0, pts: Ec.pts, irr: Ec.irr, outfit, homes: Ec.owned, wp: Cb && Cb.saveW ? Cb.saveW() : null, tod: SG.env ? SG.env.tod : null, day: SG.env ? SG.env.day : 0, pos: { x: v ? v.x : Pl.x, z: v ? v.z : Pl.z, yaw: v ? v.yaw : Pl.yaw } };
       if (v && !v.dead) o.veh = { type: v.type, gps: !!v.gps, stolen: !!v.stolen };
       localStorage.setItem(KEY, JSON.stringify(o)); dirty = false;
     } catch (e) { }
   };
   Ec.load = () => {
-    try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s) return false; M.money = Math.max(0, +s.money || 0); Ec.bank = Math.max(0, +s.bank || 0); Ec.pts = +s.pts || 0; Ec.irr = !!s.irr; if (Cb) Cb.priors = s.priors | 0; setOutfit((s.outfit | 0) % OUTFITS.length, true); Ec.owned = s.homes || {}; if (SG.env && typeof s.tod === 'number') { SG.env.tod = clamp(s.tod, 0, 23.99); SG.env.day = s.day | 0; if (SG.env.apply) SG.env.apply(); } Ec.pos = s.pos || null; Ec.posVeh = s.veh || null; return true; } catch (e) { return false; }
+    try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s) return false; M.money = Math.max(0, +s.money || 0); Ec.bank = Math.max(0, +s.bank || 0); Ec.pts = +s.pts || 0; Ec.irr = !!s.irr; if (Cb) Cb.priors = s.priors | 0; setOutfit((s.outfit | 0) % OUTFITS.length, true); Ec.owned = s.homes || {}; if (Cb && Cb.loadW) Cb.loadW(s.wp); if (SG.env && typeof s.tod === 'number') { SG.env.tod = clamp(s.tod, 0, 23.99); SG.env.day = s.day | 0; if (SG.env.apply) SG.env.apply(); } Ec.pos = s.pos || null; Ec.posVeh = s.veh || null; return true; } catch (e) { return false; }
   };
   Ec.reset = () => { try { localStorage.removeItem(KEY); } catch (e) { } };
 
@@ -74,6 +74,7 @@
     g.box(Math.min(a[0], b[0]), s.y + y0, Math.min(a[1], b[1]), Math.max(a[0], b[0]), s.y + y1, Math.max(a[1], b[1]), faces);
   }
   function sign(g, s, rec, lx, y, lz, w, h) { const p = wp(s, lx, lz); W.sign(g, rec, p[0], s.y + y, p[1], w, h, s.fx, s.fz); }
+  function colS(s, lx0, lz0, lx1, lz1, y0, y1) { const a = wp(s, lx0, lz0), b = wp(s, lx1, lz1); C.addBox(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), s.y + y0, s.y + y1); }
   const SIGNS = {};
   function booth(s, rec, accent, depthBack) {
     const g = W.chunk(s.cx, s.cz, 'street');
@@ -84,6 +85,7 @@
     g.solid(0xcfd4d9); box(g, s, -2.8, 1.0, 0.3, 2.8, 1.06, 1.0);
     g.solid(0x58616b); box(g, s, -2.8, 0.1, -2.4, -0.4, 2.3, -1.9); box(g, s, 0.4, 0.1, -2.4, 2.8, 2.3, -1.9);
     sign(g, s, rec, 0, 2.5, 2.74, 6.2, 0.78);
+    colS(s, -3, -2.6, 3, -2.45, 0, 3.4); colS(s, -3.1, -2.6, -2.95, 2.4, 0, 3.4); colS(s, 2.95, -2.6, 3.1, 2.4, 0, 3.4); colS(s, -2.9, 0.3, 2.9, 1.0, 0, 1.1);   // 편의점 벽·계산대
   }
 
   // ---------- 병원 (서울아산병원 근처 도로변) ----------
@@ -313,6 +315,30 @@
     s.zone = { x: z[0], z: z[1] }; s.gate = { x: gt[0], z: gt[1] }; s.road = { x: c.px, z: c.pz }; Ec[type] = s;
     const a = wp(s, -9, -8), b = wp(s, 9, 14); bb.push([Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])]);
   }
+  // ---------- 총기점: 걸어 들어가는 가게 ----------
+  const GZ = { x: 4.0, z0: -3.6, z1: 2.8 };
+  function inShop(s, x, z) { const dx = x - s.cx, dz = z - s.cz, lx = dx * s.rx + dz * s.rz, lz = dx * s.fx + dz * s.fz; return Math.abs(lx) < GZ.x && lz > GZ.z0 && lz < GZ.z1 + 1.2; }
+  function buildGun(s, site, c) {
+    const g = W.chunk(site.x, site.z, 'street'), W0 = 4.2, ZB = -3.9, ZF = 3.0, H0 = 3.6, DW = 1.4;
+    g.solid(0x555b63); box(g, s, -W0, -0.05, ZB, W0, 0.1, ZF);
+    g.solid(0x8d939a); box(g, s, -DW - 0.4, -0.05, ZF, DW + 0.4, 0.08, 6.2);
+    g.solid(0x5a626d); box(g, s, -W0, 0.1, ZB, W0, H0, ZB + 0.25, 63); box(g, s, -W0, 0.1, ZB, -W0 + 0.25, H0, ZF, 63); box(g, s, W0 - 0.25, 0.1, ZB, W0, H0, ZF, 63);
+    g.solid(0x5a626d); box(g, s, -W0, 0.1, ZF - 0.25, -DW, H0, ZF, 63); box(g, s, DW, 0.1, ZF - 0.25, W0, H0, ZF, 63);
+    g.solid(0x5a626d); box(g, s, -DW, 2.5, ZF - 0.25, DW, H0, ZF, 63);
+    g.solid(0xffd25a); box(g, s, -W0 - 0.2, H0, ZB - 0.2, W0 + 0.2, H0 + 0.3, ZF + 0.25, 63);
+    g.solid(0xfff4cf); box(g, s, -2.6, H0 - 0.08, -2.2, -0.6, H0, -1.8, 63); box(g, s, 0.6, H0 - 0.08, -2.2, 2.6, H0, -1.8, 63);
+    g.solid(0x7a5a3a); box(g, s, -3.9, 0.1, -3.65, 3.9, 0.12, -3.6); box(g, s, -3.9, 1.0, -3.65, 3.9, 1.04, -3.5); box(g, s, -3.9, 1.8, -3.65, 3.9, 1.84, -3.5);
+    g.solid(0x20242a);
+    for (let i = 0; i < 6; i++) { const x = -3.4 + i * 1.36; box(g, s, x, 1.04, -3.58, x + 0.8, 1.2, -3.52); box(g, s, x + 0.55, 0.9, -3.58, x + 0.7, 1.04, -3.52); box(g, s, x, 1.84, -3.58, x + 1.0, 1.98, -3.52); }
+    g.solid(0x6e5a44); box(g, s, -3.0, 0.1, -1.4, 3.0, 1.05, -0.8); g.solid(0x2a2e34); box(g, s, -3.05, 1.05, -1.45, 3.05, 1.12, -0.75);
+    g.solid(0x20242a); box(g, s, 1.8, 1.12, -1.3, 2.6, 1.55, -1.25);
+    sign(g, s, SIGNS.gun, 0, 2.95, ZF + 0.04, 3.4, 0.6);
+    colS(s, -W0, ZB, W0, ZB + 0.25, 0, H0); colS(s, -W0, ZB, -W0 + 0.25, ZF, 0, H0); colS(s, W0 - 0.25, ZB, W0, ZF, 0, H0);
+    colS(s, -W0, ZF - 0.25, -DW, ZF, 0, H0); colS(s, DW, ZF - 0.25, W0, ZF, 0, H0); colS(s, -3.0, -1.4, 3.0, -0.8, 0, 1.15);
+    const cz = wp(s, 0, 0.6), gt = wp(s, 0, 5.2), ck = wp(s, 0, -2.2);
+    s.zone = { x: cz[0], z: cz[1] }; s.gate = { x: gt[0], z: gt[1] }; s.road = { x: c.px, z: c.pz }; s.type = 'gun'; Ec.gun = s; s.clerkPos = { x: ck[0], z: ck[1] };
+    const a = wp(s, -9, -6), b = wp(s, 9, 9); bb.push([Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])]);
+  }
   function placeStatic() {
     const L = map.landmarks[0], lx = L.p[0], lz = -L.p[1];
     for (const b of map.buildings) { let a = 1e9, c = -1e9, d = 1e9, e = -1e9; for (const p of b.p) { if (p[0] < a) a = p[0]; if (p[0] > c) c = p[0]; if (-p[1] < d) d = -p[1]; if (-p[1] > e) e = -p[1]; } bb.push([a, c, d, e]); }
@@ -327,16 +353,16 @@
       if (d < 2300) cand.push({ s, px, pz, d });
     }
     cand.sort((a, b) => a.d - b.d);
-    const plan = ['store', 'store', 'atm', 'store', 'garage', 'home', 'store', 'fence', 'home', 'store', 'atm', 'home'], used = [];
+    const plan = ['store', 'store', 'atm', 'store', 'garage', 'home', 'store', 'fence', 'home', 'store', 'atm', 'home', 'gun'], used = [];
     let pi = 0;
     for (const c of cand) {
       if (pi >= plan.length) break;
       if (used.some(u => hyp(u[0] - c.px, u[1] - c.pz) < 230)) continue;
-      const type = plan[pi], nxr = -c.s.dz, nzr = c.s.dx, off = type === 'atm' ? 6.8 : (type === 'store' ? 12.5 : type === 'home' ? 13.5 : 18);
+      const type = plan[pi], nxr = -c.s.dz, nzr = c.s.dx, off = type === 'atm' ? 6.8 : (type === 'store' ? 12.5 : type === 'home' ? 13.5 : type === 'gun' ? 14 : 18);
       let site = null;
       for (const sd of [1, -1]) {
         const x = c.px + nxr * off * sd, z = c.pz + nzr * off * sd;
-        if (!blocked(x, z, type === 'atm' ? 1.2 : (type === 'garage' || type === 'fence') ? 8 : 5.2)) { site = { x, z, nx: -nxr * sd, nz: -nzr * sd }; break; }
+        if (!blocked(x, z, type === 'atm' ? 1.2 : (type === 'garage' || type === 'fence') ? 8 : type === 'gun' ? 7 : 5.2)) { site = { x, z, nx: -nxr * sd, nz: -nzr * sd }; break; }
       }
       if (!site) continue;
       used.push([c.px, c.pz]); pi++;
@@ -350,6 +376,7 @@
         const ap = wp(s, 3.9, 0.45); Ec.atms.push({ x: ap[0], z: ap[1], y, s });
         const g = W.chunk(ap[0], ap[1], 'street'); g.solid(0x2c3036); box(g, s, 3.35, 0.0, 0.0, 4.45, 2.1, 0.9); g.solid(0x4fe0a0); box(g, s, 3.5, 1.35, 0.9, 4.3, 1.75, 0.94);
         sign(g, s, SIGNS.atm, 3.9, 2.15, 0.95, 1.1, 0.4);
+        colS(s, 3.35, 0.0, 4.45, 0.9, 0, 2.2);
         Ec.stores.push(s);
       } else if (type === 'home') {
         const hi = Ec.homes.length, H0 = HOMES[hi], g = W.chunk(site.x, site.z, 'street');
@@ -358,10 +385,13 @@
         g.solid(0xe8e2d0); box(g, s, -3.2, 3.0, -2.2, 3.2, 3.25, 3.0);
         g.solid(0x2b2f36); box(g, s, -1.0, 0.1, -1.9, 1.0, 2.5, -1.7);
         sign(g, s, SIGNS['home' + hi], 0, 3.3, 3.04, 5.6, 0.9);
+        colS(s, -3.0, -2.2, 3.0, -1.9, 0, 5.2 + hi * 2.4); colS(s, -3.0, -2.2, -2.7, 1.2, 0, 5.2 + hi * 2.4); colS(s, 2.7, -2.2, 3.0, 1.2, 0, 5.2 + hi * 2.4);
         s.hi = hi; s.door = { x: wp(s, 0, 1.6)[0], z: wp(s, 0, 1.6)[1] }; s.cool = 0; Ec.homes.push(s);
       } else if (type === 'atm') {
         const g = W.chunk(site.x, site.z, 'street'); g.solid(0x2c3036); box(g, s, -0.55, 0.0, -0.45, 0.55, 2.1, 0.45); g.solid(0x4fe0a0); box(g, s, -0.4, 1.35, 0.45, 0.4, 1.75, 0.49);
-        sign(g, s, SIGNS.atm, 0, 2.15, 0.5, 1.1, 0.4); Ec.atms.push({ x: site.x, z: site.z, y, s });
+        sign(g, s, SIGNS.atm, 0, 2.15, 0.5, 1.1, 0.4); colS(s, -0.55, -0.45, 0.55, 0.45, 0, 2.2); Ec.atms.push({ x: site.x, z: site.z, y, s });
+      } else if (type === 'gun') {
+        buildGun(s, site, c);
       } else {
         buildBay(type, s, site, c);
       }
@@ -377,7 +407,7 @@
       placedA.push([c.px, c.pz]); extraA++;
       const y = C.groundY(site.x, site.z), s = frame(site.x, site.z, site.nx, site.nz, y); s.type = 'atm'; s.road = { x: c.px, z: c.pz };
       const g = W.chunk(site.x, site.z, 'street'); g.solid(0x2c3036); box(g, s, -0.55, 0.0, -0.45, 0.55, 2.1, 0.45); g.solid(0x4fe0a0); box(g, s, -0.4, 1.35, 0.45, 0.4, 1.75, 0.49);
-      sign(g, s, SIGNS.atm, 0, 2.15, 0.5, 1.1, 0.4); Ec.atms.push({ x: site.x, z: site.z, y, s });
+      sign(g, s, SIGNS.atm, 0, 2.15, 0.5, 1.1, 0.4); colS(s, -0.55, -0.45, 0.55, 0.45, 0, 2.2); Ec.atms.push({ x: site.x, z: site.z, y, s });
     }
   }
   Ec.pre = function () {
@@ -390,6 +420,7 @@
     SIGNS.police = T.plain('wide', 'ec_police', '송파경찰서', '#1c3d7a', '#ffffff', '112 · 경찰');
     SIGNS.p112 = T.plain('wide', 'ec_p112', '112 신고', '#0d2147', '#8fb7ff');
     SIGNS.tower = T.plain('wide', 'ec_tower', 'P 주차타워', '#2b3441', '#ffd25a');
+    SIGNS.gun = T.plain('wide', 'ec_gun', '잠실 건샵', '#2b2f36', '#ffd25a', '무기 · 탄약');
     SIGNS.fence = T.plain('wide', 'ec_fence', '중고차 매입', '#35506b', '#ffe9a8', '현금 즉시 지급');
     for (const b of BRANDS) T.storeBand(b);
     try { placeStatic(); } catch (e) { console.error('economy placeStatic', e); }
@@ -404,6 +435,7 @@
     for (const h of Ec.homes) L.push({ t: 'home', x: h.door.x, z: h.door.z, own: h });
     if (Ec.garage) L.push({ t: 'garage', x: Ec.garage.gate.x, z: Ec.garage.gate.z });
     if (Ec.fence) L.push({ t: 'fence', x: Ec.fence.gate.x, z: Ec.fence.gate.z });
+    if (Ec.gun) L.push({ t: 'gun', x: Ec.gun.gate.x, z: Ec.gun.gate.z });
     const pd = SG.prison && SG.prison.door && SG.prison.door(); if (pd) L.push({ t: 'prison', x: pd.x, z: pd.z });
   }
   Ec.registerMapPois = registerMapPois;
@@ -427,6 +459,7 @@
       if (PTS[kind]) addPts(PTS[kind] * (kind === 'gun' ? 1 : 1));
       if (PTS[kind] && kind !== 'gun' && Pl) { Ec.hot.push({ x: Pl.x, z: Pl.z, t: SG.app.t }); if (Ec.hot.length > 8) Ec.hot.shift(); }
     };
+    if (Ec.gun) { const s = Ec.gun, col = P.col || (h => h); s.clk = P.addActor({ x: s.clerkPos.x, z: s.clerkPos.z, y: s.y, yaw: Math.atan2(s.fx, s.fz), pose: 0, spd: 0, cs: col(0x2f343b), cp: col(0x2a2a30) }); }
     for (const s of Ec.stores) {   // 점원
       const col = P.col || (h => h);
       s.clk = P.addActor({ x: s.clerk.x, z: s.clerk.z, y: s.y, yaw: Math.atan2(s.fx, s.fz), pose: 0, spd: 0, cs: col(s.brand === 'GS25' ? 0x1f4fa8 : s.brand === 'CU' ? 0x7b3fb0 : 0xe8681c), cp: col(0x2a2a30) });
@@ -454,6 +487,7 @@
     for (const h of Ec.homes) L.push({ g: '집', n: HOMES[h.hi].name + (Ec.owned[h.hi] ? ' (내 집)' : ' · ' + won(HOMES[h.hi].price)), x: h.door.x, z: h.door.z });
     if (Ec.garage) L.push({ g: '차량 서비스', n: '스피드 카센터 (GPS 제거)', x: Ec.garage.zone.x, z: Ec.garage.zone.z });
     for (const d of Ec.depots) L.push({ g: '병원·경찰서', n: d.name + (d === Ec.hospital ? ' (응급실)' : d.kind === 'police' ? (d === Ec.station ? ' (경찰서)' : '') : d.kind === 'swat' ? ' (특공대)' : d === Ec.hospital ? '' : ''), x: d.door.x, z: d.door.z });
+    if (Ec.gun) L.push({ g: '무기', n: '잠실 건샵 (무기·탄약)', x: Ec.gun.zone.x, z: Ec.gun.zone.z });
     if (Ec.fence) L.push({ g: '차량 서비스', n: '중고차 매입소', x: Ec.fence.zone.x, z: Ec.fence.zone.z });
     { const pd = SG.prison && SG.prison.door && SG.prison.door(); if (pd) L.push({ g: '병원·경찰서', n: '송파교도소', x: pd.x, z: pd.z }); }
     if (SG.circuit && SG.circuit.facility) L.push(SG.circuit.facility());
@@ -461,8 +495,8 @@
     return L;
   }
   // ---------- 지도 화면: 검색 · 분류 · 시설 목록 · 길안내 카드 ----------
-  const MG = [['병원·경찰서', '병원·경찰서'], ['편의점', '편의점'], ['ATM', 'ATM'], ['집', '집'], ['차량 서비스', '차량'], ['레저', '레저'], ['명소', '명소']];
-  const BADGE = { '병원·경찰서': ['#2f6fe4', '112'], '편의점': ['#f08a3c', '24'], 'ATM': ['#1d9a6c', 'ATM'], '집': ['#8a6f4d', '집'], '차량 서비스': ['#7a5cff', '차'], '레저': ['#ffd25a', '🏁'], '명소': ['#59667a', '명'] };
+  const MG = [['병원·경찰서', '병원·경찰서'], ['편의점', '편의점'], ['ATM', 'ATM'], ['집', '집'], ['차량 서비스', '차량'], ['무기', '무기'], ['레저', '레저'], ['명소', '명소']];
+  const BADGE = { '병원·경찰서': ['#2f6fe4', '112'], '편의점': ['#f08a3c', '24'], 'ATM': ['#1d9a6c', 'ATM'], '집': ['#8a6f4d', '집'], '차량 서비스': ['#7a5cff', '차'], '무기': ['#d9a21b', '총'], '레저': ['#ffd25a', '🏁'], '명소': ['#59667a', '명'] };
   const ui = { q: '', cat: '', list: [], shown: false };
   const $m = id => document.getElementById(id);
   function allPlaces() {
@@ -592,6 +626,21 @@
     o.items.push({ label: '닫기', fn: () => false });
     H.menu(o);
   }
+  function gunMenu() {
+    const WPN = Cb.WP, o = { title: '잠실 건샵', get desc() { const w = WPN[Cb.cur]; return '보유 ' + won(Ec.total()) + ' (현금 + 은행)\n현재 무기 ' + w.name + ' · 탄 ' + Cb.ammo + ' / 예비 ' + Cb.reserve + ' (최대 ' + w.resMax + ')'; }, items: [] };
+    for (const id of Cb.WORDER) {
+      const w = WPN[id];
+      if (!w.price) continue;
+      o.items.push({ label: w.name, get right() { return Cb.W[id].own ? '보유 중' : won(w.price); }, sub: '장탄 ' + w.mag + ' · ' + (w.auto ? '연사' : id === 'shotgun' ? '산탄 ' + w.pel + '발' : '단발'),
+        get off() { return Cb.W[id].own || Ec.total() < w.price; },
+        fn: () => { if (Cb.W[id].own || Ec.total() < w.price) { sfx('deny'); return true; } Ec.charge(w.price); Cb.giveWeapon(id); dirty = true; sfx('ui'); H.toast(w.name + ' 구매 완료', 'ok'); return true; } });
+    }
+    o.items.push({ label: '탄약 보충', get right() { return won(WPN[Cb.cur].ammoCost); }, sub: '현재 무기 · 한 상자',
+      get off() { const w = WPN[Cb.cur]; return Cb.reserve >= w.resMax || Ec.total() < w.ammoCost; },
+      fn: () => { const w = WPN[Cb.cur]; if (Cb.reserve >= w.resMax || Ec.total() < w.ammoCost) { sfx('deny'); return true; } Ec.charge(w.ammoCost); Cb.reserve = Math.min(w.resMax, Cb.reserve + w.box); Cb.syncW(); dirty = true; sfx('ui'); return true; } });
+    o.items.push({ label: '닫기', fn: () => false });
+    H.menu(o);
+  }
   function homeMenu(h) {
     const D0 = HOMES[h.hi], own = !!Ec.owned[h.hi], o = { title: D0.name, get desc() { return own ? '내 집입니다.\n여기서 진행도를 저장하고, 수배를 피해 숨을 수 있어요.' : '가격 ' + won(D0.price) + '\n보유 ' + won(Ec.total()) + ' (현금 + 은행)'; }, items: [] };
     if (!own) {
@@ -612,7 +661,7 @@
   }
   function robTick(s, t, dt) {
     const r = s.rob; if (!r) return;
-    const fail = (!Cb.armed || Pl.veh || !near(s.clerk.x, s.clerk.z, 6.5) || Cb.screen);
+    const fail = (!Cb.drawn || Pl.veh || !near(s.clerk.x, s.clerk.z, 6.5) || Cb.screen);
     if (fail) { s.rob = null; s.clk.pose = 0; s.cool = t + 40; if (H) H.toast('강도 실패 · 점원이 금고를 잠갔다', 'bad'); return; }
     const k = clamp((t - r.t0) / 4, 0, 1);
     if (H) H.tip('강도 진행 중… ' + Math.round(k * 100) + '%', 0.2);
@@ -663,11 +712,12 @@
     if (!modal && !(Cb && Cb.screen) && !Pl.tp) {
       if (!Pl.veh) {
         for (const a of Ec.atms) if (near(a.x, a.z, 2.3)) { tip = 'E · ATM (입금·출금)'; act = atmMenu; break; }
+        if (!act && Ec.gun && inShop(Ec.gun, Pl.x, Pl.z) && near(Ec.gun.zone.x, Ec.gun.zone.z, 3.4)) { tip = 'E · 잠실 건샵 · 무기·탄약 구매'; act = gunMenu; }
         if (!act) for (const h of Ec.homes) if (near(h.door.x, h.door.z, 3)) { tip = 'E · ' + HOMES[h.hi].name + (Ec.owned[h.hi] ? ' (내 집)' : ' · ' + won(HOMES[h.hi].price)); act = () => homeMenu(h); break; }
         if (!act) for (const s of Ec.stores) {
           if (s.rob || !near(s.clerk.x, s.clerk.z, 4.2)) continue;
           if (t < s.cool) { tip = s.brand + ' · 문을 닫았다'; break; }
-          if (Cb.armed) { tip = 'E · 강도 (총을 든 채로 4초 버티기)'; act = () => startRob(s); } else tip = 'Q로 권총을 꺼내면 강도를 할 수 있어요';
+          if (Cb.drawn) { tip = 'E · 강도 (총을 겨눈 채로 4초 버티기)'; act = () => startRob(s); } else tip = '우클릭으로 총을 겨누면 강도를 할 수 있어요';
           break;
         }
       }
