@@ -156,7 +156,7 @@
 
   // ---------- 119 구급 ----------
   const okSeg = s => s.component === C.mainComponent && !s.tunnel && !s.road.bridge;
-  function roadSpawn(type, paint, tx, tz, dmin, dmax) {
+  function roadSpawn(type, paint, tx, tz, dmin, dmax, amb) {
     const base = C.nearestRoadPoint(tx, tz, okSeg); if (!base) return null;
     for (let tries = 0; tries < 16; tries++) {
       const a = Math.random() * 6.283, d = dmin + Math.random() * (dmax - dmin);
@@ -164,7 +164,7 @@
       const sign = rp.seg.oneWay || (tx - rp.x) * rp.dx + (tz - rp.z) * rp.dz >= 0 ? 1 : -1, ddx = rp.dx * sign, ddz = rp.dz * sign, off = Math.max(0.9, rp.hw * 0.48);
       const x = rp.x - ddz * off, z = rp.z + ddx * off;
       if (hyp(x - tx, z - tz) < dmin * 0.6 || C.pushOut(x, z, 1.3, rp.y + 0.2, rp.y + 1.9) || V.list.some(o => hyp(o.x - x, o.z - z) < 9)) continue;
-      const v = V.spawn(type, x, z, Math.atan2(ddx, ddz), { ctrl: 'police', y: rp.y, paint });
+      const v = V.spawn(type, x, z, Math.atan2(ddx, ddz), { ctrl: 'police', y: rp.y, paint, amb });
       if (!v) continue;
       v.vx = ddx * 10; v.vz = ddz * 10; v.spd = 10; v.siren = true; v.keep = true; return v;
     }
@@ -214,10 +214,10 @@
         let acc = 0, i = pts.length - 1; for (; i > 0; i--) { acc += hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (acc > 600) break; }
         sx = pts[i][0]; sz = pts[i][1]; drive = 600; extra = (L - 600) / 15;
       }
-      v = roadSpawn('truck', 0xf6f7f9, sx, sz, 4, 26) || roadSpawn('truck', 0xf6f7f9, sx, sz, 20, 60);
+      v = roadSpawn('truck', 0xf6f7f9, sx, sz, 4, 26, true) || roadSpawn('truck', 0xf6f7f9, sx, sz, 20, 60, true);
       if (v) { const mins = Math.max(1, Math.round((L / 15) / 60 * 10) / 10); from = hs.name + ' 구급차 출동 · 도착까지 약 ' + (L / 15 < 60 ? Math.round(L / 15) + '초' : mins + '분'); }
     }
-    if (!v) v = roadSpawn('truck', 0xf6f7f9, vc.x, vc.z, 190, 320);
+    if (!v) v = roadSpawn('truck', 0xf6f7f9, vc.x, vc.z, 190, 320, true);
     if (!v) { resolve(vc, 150); return; }
     if (H) H.toast(from, 'ok');
     v.ems = true; v.name = '119 구급차';
@@ -259,9 +259,10 @@
         }
       } else if (e.st === 'leave') {
         const hs2 = SG.economy && SG.economy.hospital; if (hs2 && !e.gx) { e.gx = hs2.road.x; e.gz = hs2.road.z; e.rpT = 0; e.home = true; }
-        if (e.home && hyp(e.gx - v.x, e.gz - v.z) < 20) { V.remove(v); for (const a of e.medics) P.removeActor(a); Cb.ems.splice(i, 1); continue; }
+        if (e.home && !e.bay && hyp(e.gx - v.x, e.gz - v.z) < 22) { const b = hs2.bays[i % hs2.bays.length]; e.gx = b[0]; e.gz = b[1]; e.bay = true; e.bayT = t; e.wp = []; e.rpT = 3; }
+        if (e.bay && (hyp(e.gx - v.x, e.gz - v.z) < 4.5 || t - e.bayT > 22)) { V.remove(v); for (const a of e.medics) P.removeActor(a); Cb.ems.splice(i, 1); continue; }
         if (!e.home && (!e.gx || hyp(e.gx - v.x, e.gz - v.z) < 25)) { const a = Math.random() * 6.283, rp = C.nearestRoadPoint(v.x + Math.sin(a) * 280, v.z + Math.cos(a) * 280, okSeg); e.gx = rp ? rp.x : v.x + 200; e.gz = rp ? rp.z : v.z; e.rpT = 0; }
-        driveUnit(e, dt, e.gx, e.gz, 17);
+        if (e.bay) V.driveTo(v, e.gx, e.gz, 5); else driveUnit(e, dt, e.gx, e.gz, 17);
         const d = hyp(v.x - Pl.x, v.z - Pl.z);
         if ((!e.home && t - e.leaveT > 40) || (t - e.leaveT > 6 && d > 120 && !G.sphereVisible(v.x, 1, v.z, 6)) || d > 360 || t - e.leaveT > 150) { V.remove(v); Cb.ems.splice(i, 1); }
       }

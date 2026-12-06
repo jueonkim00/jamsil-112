@@ -284,10 +284,16 @@
     PAINT(g); boxM(g, hw * 0.96, 1.25, 2.0, hw * 0.96 + 0.2, 1.6, 2.1);
     FLAT(g, DARK); g.box(-0.5, 0.4, -2.56, 0.5, 0.67, 1.1, 63);
     const bx = 0.95, y0 = 0.67, y1 = s.hgt, z0 = -2.58, z1 = 1.02;
-    FLAT(g, livery ? 0xffd21f : 0xf0f0ea, 25); g.box(-bx, y0, z0, bx, y1, z1, 63);
-    FLAT(g, livery ? 0x1c1c1c : 0x9aa0a8); g.box(-bx - 0.01, y0 - 0.04, z0 - 0.01, bx + 0.01, y0 + 0.05, z1 + 0.01, 63);
+    const amb = livery === 'amb';
+    FLAT(g, amb ? 0xf6f6f4 : livery ? 0xffd21f : 0xf0f0ea, 25); g.box(-bx, y0, z0, bx, y1, z1, 63);
+    FLAT(g, amb ? 0xd32f2f : livery ? 0x1c1c1c : 0x9aa0a8); g.box(-bx - 0.01, y0 - 0.04, z0 - 0.01, bx + 0.01, y0 + 0.05, z1 + 0.01, 63);
     const fL = [[bx, y0, z1], [bx, y0, z0], [bx, y1, z0], [bx, y1, z1]], fR = [[-bx, y0, z0], [-bx, y0, z1], [-bx, y1, z1], [-bx, y1, z0]], fB = [[bx, y0, z0], [-bx, y0, z0], [-bx, y1, z0], [bx, y1, z0]];
-    if (livery) { SIGN(g, rec.deliv); ov(g, fL, 0.08, 0.3, 0.92, 0.72, 0.012, rec.deliv); ov(g, fR, 0.08, 0.3, 0.92, 0.72, 0.012, rec.deliv); ov(g, fB, 0.06, 0.56, 0.94, 0.8, 0.012, rec.deliv); }
+    if (amb) {
+      FLAT(g, 0xd32f2f);
+      for (const f of [fL, fR]) { ov(g, f, 0.02, 0.44, 0.98, 0.54, 0.01); ov(g, f, 0.44, 0.14, 0.56, 0.86, 0.012); ov(g, f, 0.32, 0.34, 0.68, 0.66, 0.012); }
+      ov(g, fB, 0.44, 0.2, 0.56, 0.8, 0.012); ov(g, fB, 0.32, 0.4, 0.68, 0.6, 0.012);
+      FLAT(g, 0xd32f2f); g.box(-0.7, y1, -0.5, -0.05, y1 + 0.14, 0.2, 63); FLAT(g, 0x2a63d8); g.box(0.05, y1, -0.5, 0.7, y1 + 0.14, 0.2, 63);
+    } else if (livery) { SIGN(g, rec.deliv); ov(g, fL, 0.08, 0.3, 0.92, 0.72, 0.012, rec.deliv); ov(g, fR, 0.08, 0.3, 0.92, 0.72, 0.012, rec.deliv); ov(g, fB, 0.06, 0.56, 0.94, 0.8, 0.012, rec.deliv); }
     else { FLAT(g, 0xc9cdd2); for (const f of [fL, fR]) for (let k = 1; k < 4; k++) ov(g, f, k / 4 - 0.004, 0.04, k / 4 + 0.004, 0.96, 0.008); }
     LAMP(g, M.TAIL, 0xb91c18); ov(g, fB, 0.03, 0.03, 0.17, 0.12, 0.014); ov(g, fB, 0.83, 0.03, 0.97, 0.12, 0.014);
     FLAT(g, PLATE); ov(g, fB, 0.4, 0.03, 0.6, 0.13, 0.014);
@@ -356,7 +362,7 @@
     mk('shuttleDoor',buildDoorLeaf(),16);mk('shuttleRider',buildShuttleRider(),32);
     const glass=new SG.GB(128);shuttleSides(glass,true);
     V.mesh.shuttleGlass=G.mesh('v_shuttle_glass',glass.bake(),{cap:4,transparent:true,cast:false});
-    mk('truck', buildTruck(V.specs.truck, false), 24); mk('truckD', buildTruck(V.specs.truck, true), 16);
+    mk('truck', buildTruck(V.specs.truck, false), 24); mk('truckD', buildTruck(V.specs.truck, true), 16); mk('truckA', buildTruck(V.specs.truck, 'amb'), 8);
     mk('scooter', buildScooter(), 48);
     V.wheel = G.mesh('v_wheel', buildWheel(), { cap: 512 });
   };
@@ -368,7 +374,7 @@
     let mesh=type,paint=o.paint;
     if(shuttle){mesh='shuttle';if(paint===undefined)paint=0x35877b;}
     else if (type === 'bus') { const b = o.variant !== undefined ? o.variant : (V.nextId & 1); mesh = b ? 'busB' : 'busA'; if (paint === undefined) paint = b ? 0x3a9a58 : 0x2f6fd0; }
-    else if (type === 'truck') { if (o.livery) { mesh = 'truckD'; if (paint === undefined) paint = 0xffd21f; } else if (paint === undefined) paint = [0xf2f2f0, 0x2f5fa8, 0xf2f2f0, 0x4a4f57][V.nextId % 4]; }
+    else if (type === 'truck') { if (o.amb) { mesh = 'truckA'; if (paint === undefined) paint = 0xf6f7f9; } else if (o.livery) { mesh = 'truckD'; if (paint === undefined) paint = 0xffd21f; } else if (paint === undefined) paint = [0xf2f2f0, 0x2f5fa8, 0xf2f2f0, 0x4a4f57][V.nextId % 4]; }
     else if (paint === undefined) paint = PAINT_OF[type] !== undefined ? PAINT_OF[type] : type === 'racer' ? D.racerPaints[V.nextId % D.racerPaints.length] : type === 'scooter' ? [0xd9382f, 0x2f6fd0, 0xf2f2f0, 0x1d1f24, 0x2fa86a, 0xf0b429][V.nextId % 6] : D.paints[(V.nextId * 7) % D.paints.length];
     const rgb = SG.rgb(paint), ctrl = o.ctrl || 'parked';
     const v = {

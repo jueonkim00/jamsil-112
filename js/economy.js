@@ -79,24 +79,26 @@
 
   // ---------- 병원 (서울아산병원 근처 도로변) ----------
   const HOSP0 = { x: 11480, z: 4343 };
-  function placeHospital() {
+  function findSite(cx, cz, dmin, dmax, r, offs) {
     const cand = [];
     for (const sg of C.segments) {
       if (sg.component !== C.mainComponent || sg.road.bridge || sg.tunnel || sg.len < 30) continue;
-      const a = C.nodes[sg.a], u = sg.len / 2, px = a.x + sg.dx * u, pz = a.z + sg.dz * u, d = hyp(px - HOSP0.x, pz - HOSP0.z);
-      if (d < 1800) cand.push({ sg, px, pz, d });
+      const a = C.nodes[sg.a], u = sg.len / 2, px = a.x + sg.dx * u, pz = a.z + sg.dz * u, d = hyp(px - cx, pz - cz);
+      if (d >= dmin && d <= dmax) cand.push({ sg, px, pz, d });
     }
     cand.sort((a, b) => a.d - b.d);
     for (const c of cand) {
       const nxr = -c.sg.dz, nzr = c.sg.dx;
-      for (const off of [27, 33, 40]) for (const sd of [1, -1]) {
+      for (const off of offs) for (const sd of [1, -1]) {
         const x = c.px + nxr * off * sd, z = c.pz + nzr * off * sd;
-        if (blocked(x, z, 17)) continue;
-        const y = C.groundY(x, z), s = frame(x, z, -nxr * sd, -nzr * sd, y);
-        buildHospital(s, c); return;
+        if (blocked(x, z, r)) continue;
+        return { s: frame(x, z, -nxr * sd, -nzr * sd, C.groundY(x, z)), c };
       }
     }
+    return null;
   }
+  function placeHospital() { const f = findSite(HOSP0.x, HOSP0.z, 0, 1800, 17, [27, 33, 40]); if (f) buildHospital(f.s, f.c); }
+  function placeStation() { const L = map.landmarks[0], f = findSite(L.p[0], -L.p[1], 380, 1500, 14, [22, 28, 35]); if (f) buildStation(f.s, f.c); }
   function buildHospital(s, c) {
     const g = W.chunk(s.cx, s.cz, 'street');
     g.solid(0x9ea4ab); box(g, s, -17, -0.05, -13, 17, 0.1, 13.5);
@@ -120,10 +122,29 @@
     const door = wp(s, 0, 11);
     Ec.hospital = { s, x: s.cx, z: s.cz, y: s.y, road: { x: c.px, z: c.pz }, door: { x: door[0], z: door[1] }, name: '서울아산병원', bays: [wp(s, -10, 10.5), wp(s, 10, 10.5)] };
   }
+  function buildStation(s, c) {
+    const g = W.chunk(s.cx, s.cz, 'street');
+    g.solid(0x8d939a); box(g, s, -15, -0.05, -10, 15, 0.1, 12);
+    g.solid(0xdfe3e8); box(g, s, -11, 0.1, -9, 11, 10.5, 2);
+    g.solid(0x1c3d7a); box(g, s, -11.3, 10.5, -9.3, 11.3, 11.1, 2.3); box(g, s, -11.1, 6.2, 2, 11.1, 6.9, 2.14);
+    g.solid(0x4a6a96);
+    for (let f = 0; f < 2; f++) { const y0 = 1.2 + f * 4.6 + (f ? 0.6 : 0); box(g, s, -10, y0, 2, -2, y0 + 1.7, 2.1); box(g, s, 2, y0, 2, 10, y0 + 1.7, 2.1); }
+    g.solid(0x14233f); box(g, s, -1.6, 0.1, 1.95, 1.6, 2.7, 2.1);
+    g.solid(0x1c3d7a); box(g, s, -2.4, 3.0, 2, 2.4, 3.3, 3.2);
+    g.solid(0xe9ecef); box(g, s, -9, 0.1, 6, -4, 0.14, 11.5);
+    sign(g, s, SIGNS.police, 0, 7.15, 2.18, 11, 1.5);
+    sign(g, s, SIGNS.p112, 0, 3.35, 3.24, 4.4, 0.6);
+    const p0 = wp(s, -11, -9), p1 = wp(s, 11, 2);
+    C.addBox(Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), s.y, s.y + 11.5, true);
+    bb.push([Math.min(p0[0], p1[0]) - 14, Math.max(p0[0], p1[0]) + 14, Math.min(p0[1], p1[1]) - 14, Math.max(p0[1], p1[1]) + 14]);
+    const door = wp(s, 0, 4.4);
+    Ec.station = { s, x: s.cx, z: s.cz, y: s.y, road: { x: c.px, z: c.pz }, door: { x: door[0], z: door[1] }, name: '송파경찰서', bays: [wp(s, -9, 8.5), wp(s, 9, 8.5)] };
+  }
   function placeStatic() {
     const L = map.landmarks[0], lx = L.p[0], lz = -L.p[1];
     for (const b of map.buildings) { let a = 1e9, c = -1e9, d = 1e9, e = -1e9; for (const p of b.p) { if (p[0] < a) a = p[0]; if (p[0] > c) c = p[0]; if (-p[1] < d) d = -p[1]; if (-p[1] > e) e = -p[1]; } bb.push([a, c, d, e]); }
     try { placeHospital(); } catch (e) { console.error('hospital', e); }
+    try { placeStation(); } catch (e) { console.error('station', e); }
     const cand = [];
     for (const s of C.segments) {
       if (s.component !== C.mainComponent || s.road.bridge || s.tunnel || s.road.t === 'trunk' || s.len < 36) continue;
@@ -183,6 +204,8 @@
     SIGNS.garage = T.plain('wide', 'ec_garage', '스피드 카센터', '#d32f2f', '#ffffff', 'GPS 제거 · 도색 · 수리');
     SIGNS.hosp = T.plain('wide', 'ec_hosp', '서울아산병원', '#0f6b4f', '#ffffff', '응급의료센터 · 24시간');
     SIGNS.er = T.plain('wide', 'ec_er', '응급실', '#b71c1c', '#ffffff', '119 구급차 전용');
+    SIGNS.police = T.plain('wide', 'ec_police', '송파경찰서', '#1c3d7a', '#ffffff', '112 · 경찰');
+    SIGNS.p112 = T.plain('wide', 'ec_p112', '112 신고', '#0d2147', '#8fb7ff');
     SIGNS.fence = T.plain('wide', 'ec_fence', '중고차 매입', '#35506b', '#ffe9a8', '현금 즉시 지급');
     for (const b of BRANDS) T.storeBand(b);
     try { placeStatic(); } catch (e) { console.error('economy placeStatic', e); }
@@ -235,7 +258,8 @@
     for (const a of Ec.atms) { const p = [a.x + a.s.fx * 1.4, a.z + a.s.fz * 1.4], st = a.s.brand; L.push({ g: 'ATM', n: 'ATM · ' + (st ? st + ' 옆' : '길가'), x: p[0], z: p[1] }); }
     for (const h of Ec.homes) L.push({ g: '집', n: HOMES[h.hi].name + (Ec.owned[h.hi] ? ' (내 집)' : ' · ' + won(HOMES[h.hi].price)), x: h.door.x, z: h.door.z });
     if (Ec.garage) L.push({ g: '차량 서비스', n: '스피드 카센터 (GPS 제거)', x: Ec.garage.zone.x, z: Ec.garage.zone.z });
-    if (Ec.hospital) L.push({ g: '병원', n: Ec.hospital.name + ' (응급실)', x: Ec.hospital.door.x, z: Ec.hospital.door.z });
+    if (Ec.hospital) L.push({ g: '병원·경찰서', n: Ec.hospital.name + ' (응급실)', x: Ec.hospital.door.x, z: Ec.hospital.door.z });
+    if (Ec.station) L.push({ g: '병원·경찰서', n: Ec.station.name + ' (경찰서)', x: Ec.station.door.x, z: Ec.station.door.z });
     if (Ec.fence) L.push({ g: '차량 서비스', n: '중고차 매입소 (장물)', x: Ec.fence.zone.x, z: Ec.fence.zone.z });
     L.forEach((f, i) => { f.id = i; f.d = dist2(f.x, f.z); });
     return L;
@@ -243,7 +267,7 @@
   function fillFac(sel) {
     const keep = sel.value, L = facilities().sort((a, b) => a.d - b.d); Ec.fac = L;
     sel.textContent = ''; const o0 = document.createElement('option'); o0.value = ''; o0.textContent = '시설 찾기'; sel.appendChild(o0);
-    for (const g of ['ATM', '편의점', '집', '병원', '차량 서비스']) {
+    for (const g of ['ATM', '편의점', '집', '병원·경찰서', '차량 서비스']) {
       const og = document.createElement('optgroup'); og.label = g;
       for (const f of L) if (f.g === g) { const o = document.createElement('option'); o.value = String(f.id); o.textContent = f.n + ' · ' + dtxt(f.d); og.appendChild(o); }
       sel.appendChild(og);
@@ -359,8 +383,16 @@
       hs.chkT = 1.2; const d = hyp(hs.x - Pl.x, hs.z - Pl.z);
       if (d < 170 && !hs.cars) {
         hs.cars = []; const yaw = Math.atan2(hs.s.fx, hs.s.fz);
-        for (const b of hs.bays) { const v = V.spawn('truck', b[0], b[1], yaw, { ctrl: 'parked', y: hs.y, paint: 0xf6f7f9 }); if (v) { v.keep = true; v.name = '119 구급차'; hs.cars.push(v); } }
+        for (const b of hs.bays) { const v = V.spawn('truck', b[0], b[1], yaw, { ctrl: 'parked', y: hs.y, paint: 0xf6f7f9, amb: true }); if (v) { v.keep = true; v.name = '119 구급차'; hs.cars.push(v); } }
       } else if (d > 340 && hs.cars) { for (const v of hs.cars) if (!v.dead) V.remove(v); hs.cars = null; }
+    }
+    const ps = Ec.station;
+    if (ps && (ps.chkT = (ps.chkT || 0) - dt) <= 0) {
+      ps.chkT = 1.4; const d = hyp(ps.x - Pl.x, ps.z - Pl.z);
+      if (d < 170 && !ps.cars) {
+        ps.cars = []; const yaw = Math.atan2(ps.s.fx, ps.s.fz);
+        for (const b of ps.bays) { const v = V.spawn('police', b[0], b[1], yaw, { ctrl: 'parked', y: ps.y }); if (v) { v.keep = true; ps.cars.push(v); } }
+      } else if (d > 340 && ps.cars) { for (const v of ps.cars) if (!v.dead) V.remove(v); ps.cars = null; }
     }
     // 상단 표시
     if (Ec.el) {
@@ -432,6 +464,7 @@
     for (const [s, r, g, bl] of zones) if (s && s.zone && hyp(s.zone.x - cam.x, s.zone.z - cam.z) < 160) G.glow(s.zone.x, C.groundY(s.zone.x, s.zone.z) + 0.4, s.zone.z, 3.2 + b, r, g, bl, 2);
     for (const h of Ec.homes) if (hyp(h.door.x - cam.x, h.door.z - cam.z) < 200) G.glow(h.door.x, h.y + 1.2, h.door.z, 2.2 + b, Ec.owned[h.hi] ? 90 : 255, Ec.owned[h.hi] ? 200 : 214, Ec.owned[h.hi] ? 255 : 90, 2);
     if (Ec.hospital && hyp(Ec.hospital.x - cam.x, Ec.hospital.z - cam.z) < 320) { const hh = Ec.hospital; G.glow(hh.door.x, hh.y + 3.4, hh.door.z, 3.4 + b, 255, 70, 70, 2); const q = hh.s; G.glow(hh.x + q.rx * 10 + q.fx * 2.2, hh.y + 11, hh.z + q.rz * 10 + q.fz * 2.2, 5 + b, 255, 60, 60, 2); }
+    if (Ec.station && hyp(Ec.station.x - cam.x, Ec.station.z - cam.z) < 320) { const q = Ec.station; G.glow(q.door.x, q.y + 3.4, q.door.z, 3 + b, 80, 130, 255, 2); }
     for (const a of Ec.atms) if (hyp(a.x - cam.x, a.z - cam.z) < 260) G.glow(a.x, a.y + 2.2, a.z, 2.6 + b * 2, 90, 255, 170, 2);
     for (const s of Ec.stores) if (hyp(s.cx - cam.x, s.cz - cam.z) < 130) { const p = wp(s, 0, 1.6); G.glow(p[0], s.y + 1.3, p[1], 1.6 + b, 255, 140, 90, 2); }
   };
