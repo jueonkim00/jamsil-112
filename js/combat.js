@@ -488,6 +488,7 @@
   const fmtYears = y => { if (y <= 0) return '징역 없음'; const yr = Math.floor(y), mo = Math.round((y - yr) * 12); return '징역 ' + (yr ? yr + '년' : '') + (mo ? (yr ? ' ' : '') + mo + '개월' : ''); };
   Cb.arrest = function (src) {
     if (Cb.screen || !Pl) return; Cb.screen = true;
+    { const v = Pl.veh; Cb.pre = { x: v ? v.x : Pl.x, z: v ? v.z : Pl.z, yaw: v ? v.yaw : Pl.yaw, v: v || null, keep: v ? !!v.keep : false, drove: !!v }; if (v) v.keep = true; }   // 체포 직전 위치·차량 기억
     const res = charges(); Cb.last = res; Cb.A = { years: res.years, fine: res.fine, appealed: false, escTried: false, busy: false, wounded: Cb.hp <= 0, note: '' };
     Po.suspend(true); Pl.frozen = true; Pl.spd = 0; Cb.armed = false;
     for (const k of Cb.cops) k.leave = 4;
@@ -546,10 +547,14 @@
     }
     Cb.priors += mode === 'escape' ? 2 : 1;
     if (Pl.veh) Pl.exit(true);
-    const s = (SG.economy && SG.economy.spawnPoint()) || SG.world.starter || { x: Pl.x, z: Pl.z, yaw: 0 };
+    const pre = Cb.pre; Cb.pre = null;
+    const s = pre ? { x: pre.x, z: pre.z, yaw: pre.yaw } : ((SG.economy && SG.economy.spawnPoint()) || SG.world.starter || { x: Pl.x, z: Pl.z, yaw: 0 });
+    if (pre && pre.v) pre.v.keep = pre.keep;
     Pl.frozen = false;
     const msg = mode === 'escape' ? ['탈옥 성공!', '수배 상태로 풀려났습니다 · 전과 ' + Cb.priors + '범'] : mode === 'bail' ? ['보석으로 석방', '재판은 계속됩니다 · 전과 ' + Cb.priors + '범'] : [yrs > 0 ? '석방되었습니다' : '훈방', (yrs > 0 ? '게임 속 ' + fmtYears(yrs).replace('징역 ', '') + ' 복역' : '벌금 납부') + (note ? ' · ' + note : '') + ' · 전과 ' + Cb.priors + '범'];
-    Pl.teleport(s.x, s.z, s.yaw || 0, () => { if (H) H.banner(msg[0], msg[1], 4, mode === 'escape' ? '#ff8a5a' : '#8fb7ff'); if (mode === 'escape') Po.report('gun', 70); });
+    const ride = !!(pre && pre.drove && pre.v && !pre.v.dead && SG.veh.list.includes(pre.v));   // 타고 있던 차가 남아 있으면 그대로 타고 돌아간다
+    if (ride) Pl.enter(pre.v);
+    Pl.teleport(s.x, s.z, s.yaw || 0, () => { if (H) H.banner(msg[0], msg[1], 4, mode === 'escape' ? '#ff8a5a' : '#8fb7ff'); if (mode === 'escape') Po.report('gun', 70); }, ride);
   }
   Cb.keyArrest = function () {
     if (!Cb.screen || !Cb.A || Cb.A.busy) return;
