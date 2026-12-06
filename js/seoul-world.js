@@ -94,6 +94,7 @@
     const palace=x>-355 && x<125 && z < -1080 && z > -1895;
     const hill=(y>118 || (slope>.22 && y>50)) && density<10;
     if(palace) return material.dirt;
+    if(window.OLYMPIC&&window.OLYMPIC.grass(x,z)) return material.grass;
     if(hill || (!density && (y>53 || z>4130)))return material.grass;
     return material.pave;
   }

@@ -58,6 +58,7 @@
   const bb = [];
   const onRoad = (x, z) => { try { return !!C.roadAt(x, z, C.groundY(x, z)); } catch (er) { return false; } };
   function blocked(x, z, r) {
+    if (window.OLYMPIC && window.OLYMPIC.blocks(x, z, r)) return true;   // 올림픽공원 조경·능선·호수 위에는 시설을 짓지 않는다
     for (const b of bb) if (x > b[0] - r && x < b[1] + r && z > b[2] - r && z < b[3] + r) return true;
     if (r < 2) return onRoad(x, z);
     const q = r * 0.9; if (onRoad(x, z)) return true;   // 건물 자리가 다른 도로를 덮으면 안 된다
