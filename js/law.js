@@ -58,12 +58,12 @@
     if (!Po || Po._lawWrapped) return; Po._lawWrapped = true;
     const orig = Po.report;
     Po.report = function (kind, amount, x, z) {
-      if (KIND[kind] && Pl && Pl.veh && !Po.off && !Po.busting && SG.app.state === 'play') {
-        const pv = Pl.veh, rd = C.roadAt(pv.x, pv.z, pv.y), limit = rd && rd.limit ? rd.limit : (H && H.limit) || 50;
-        ticket(kind, Math.abs(pv.spd) * 3.6 - limit);
-        if (kind === 'speed' || kind === 'cam') return;   // 과속은 딱지(범칙금·벌점)만. 경찰이 출동하지 않는다
-        if (!L.susp && !witnessed()) amount = (amount || 0) * 0.3;
-        else if (L.susp) amount = (amount || 0) * 1.4;
+      if (KIND[kind]) {   // 신호위반·과속·단속카메라·중앙선 침범은 경범죄: 딱지(범칙금·벌점)만 끊기고 수배는 오르지 않는다
+        if (Pl && Pl.veh && !Po.off && !Po.busting && SG.app.state === 'play') {
+          const pv = Pl.veh, rd = C.roadAt(pv.x, pv.z, pv.y), limit = rd && rd.limit ? rd.limit : (H && H.limit) || 50;
+          ticket(kind, Math.abs(pv.spd) * 3.6 - limit);
+        }
+        return;
       }
       return orig.call(Po, kind, amount, x, z);
     };
