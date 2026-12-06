@@ -18,15 +18,46 @@
   { const lt = $('loadtip'); if (lt && D.tips) lt.textContent = 'TIP · ' + D.tips[Math.floor(Math.random() * D.tips.length)]; }
 
   // ---------- 설정 ----------
-  const SET = H.set = { q: 0, vol: 1 }, QN = ['자동', '높음', '보통', '낮음'], VN = ['끔', '보통', '크게'];
+  const SET = H.set = { q: 0, vol: 1, sens: 1, autoPause: 1, hint: 1 }, QN = ['자동', '높음', '보통', '낮음'], VN = ['끔', '보통', '크게'];
   const QV = [null, { scale: 1, shadows: 2, bloom: true, msaa: 4 }, { scale: 0.85, shadows: 1, bloom: true, msaa: 2 }, { scale: 0.7, shadows: 0, bloom: false, msaa: 0 }];
-  function loadSet() { try { const s = JSON.parse(localStorage.getItem('ppalli-seoul-set') || 'null'); if (s) { SET.q = clamp(s.q | 0, 0, 3); SET.vol = s.vol === undefined ? 1 : clamp(s.vol | 0, 0, 2); } } catch (e) { } }
+  // 설정 목록: 타이틀 메뉴와 일시정지 화면이 같이 쓴다
+  H.settings = [
+    { k: 'q', name: '화질', opts: QN },
+    { k: 'vol', name: '소리', opts: VN },
+    { k: 'sens', name: '마우스 감도', opts: ['낮음', '보통', '높음'] },
+    { k: 'autoPause', name: '창을 벗어나면 일시정지', opts: ['끔', '켬'] },
+    { k: 'hint', name: '조작키 안내(K)', opts: ['숨김', '표시'] },
+    { k: 'fs', name: '전체화면', opts: ['끔', '켬'], get: () => document.fullscreenElement ? 1 : 0,
+      act: () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { } } }
+  ];
+  H.sensMul = () => [0.6, 1, 1.6][SET.sens] || 1;
+  H.setValue = s => s.get ? s.get() : SET[s.k];
+  H.cycleSet = function (k) {
+    const s = H.settings.find(x => x.k === k); if (!s) return;
+    if (s.act) { s.act(); return; }
+    if (k === 'q') { SET.q = (SET.q + 1) % 4; if (!SET.q) Object.assign(G.quality, SG.app.autoPreset()); }
+    else SET[k] = (SET[k] + 1) % s.opts.length;
+    applySet(); saveSet();
+  };
+  // 설정 줄을 box에 그린다 (누르면 바뀜)
+  H.renderSettings = function (box, after) {
+    box.textContent = '';
+    for (const s of H.settings) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'srow'; b.dataset.k = s.k;
+      const v = H.setValue(s); b.innerHTML = '<span>' + s.name + '</span><span>' + s.opts[v] + '</span>';
+      b.onclick = () => { H.cycleSet(s.k); setTimeout(() => { H.renderSettings(box, after); if (after) after(); }, s.act ? 200 : 0); };
+      box.appendChild(b);
+    }
+  };
+  function loadSet() { try { const s = JSON.parse(localStorage.getItem('ppalli-seoul-set') || 'null'); if (s) { SET.q = clamp(s.q | 0, 0, 3); SET.vol = s.vol === undefined ? 1 : clamp(s.vol | 0, 0, 2); SET.sens = s.sens === undefined ? 1 : clamp(s.sens | 0, 0, 2); SET.autoPause = s.autoPause === undefined ? 1 : (s.autoPause ? 1 : 0); SET.hint = s.hint === undefined ? 1 : (s.hint ? 1 : 0); } } catch (e) { } }
   function saveSet() { try { localStorage.setItem('ppalli-seoul-set', JSON.stringify(SET)); } catch (e) { } }
   function applySet() {
     SG.app.lockQuality = SET.q !== 0;
     if (SET.q) Object.assign(G.quality, QV[SET.q]);
     el.pQual.textContent = '화질: ' + QN[SET.q]; el.pVol.textContent = '소리: ' + VN[SET.vol];
     if (SG.audio && SG.audio.setVol) SG.audio.setVol([0, 0.7, 1.15][SET.vol]);
+    SG.app.autoPause = !!SET.autoPause;
+    document.body.classList.toggle('nohint', !SET.hint);
   }
 
   // ---------- 지도 바탕 그림 ----------

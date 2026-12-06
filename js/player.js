@@ -252,7 +252,7 @@
     if(SG.busDuty.inCab(v)){SG.busCab.camera(v,c);return;}
     if(SG.banpo.performing){SG.banpo.camera();return;}
     if(SG.missions.job?.type==='hotteok'){SG.hotteokStall.camera(c);return;}
-    if (I.locked || I.drag) { if (I.mx || I.my) Pl.idle = 0; Pl.camYaw -= I.mx * 0.0032; Pl.camPitch = clamp(Pl.camPitch + I.my * 0.0026, -0.22, 1.3); }
+    if (I.locked || I.drag) { if (I.mx || I.my) Pl.idle = 0; Pl.camYaw -= I.mx * 0.0032 * (SG.hud && SG.hud.sensMul ? SG.hud.sensMul() : 1); Pl.camPitch = clamp(Pl.camPitch + I.my * 0.0026 * (SG.hud && SG.hud.sensMul ? SG.hud.sensMul() : 1), -0.22, 1.3); }
     Pl.idle += dt;
     const ride=Pl.cableRide;
     if(ride?.windowView && ride.stage==='ride'){

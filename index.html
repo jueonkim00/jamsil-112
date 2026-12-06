@@ -470,7 +470,11 @@ html, body { font-family: "Inter", "Noto Sans KR", "Apple SD Gothic Neo", "Malgu
 #pstats div { display: flex; justify-content: space-between; color: var(--mut); } #pstats b { color: var(--txt); font-weight: 500; }
 .btn { border: 1px solid rgba(255,255,255,.14); background: transparent; border-radius: 12px; font-size: 15px; font-weight: 500; padding: 14px 18px; text-align: left; margin: 0 0 10px; }
 .btn:hover { background: rgba(255,255,255,.08); } .btn.pri { background: var(--acc); color: var(--acc-ink); font-weight: 700; text-align: center; border-color: transparent; } .btn.pri:hover { background: #ffe08a; }
-#pVol { display: block !important; }
+#psettings { margin: 0 0 12px; } #pQual, #pVol { display: none !important; }
+.srow { display: flex; justify-content: space-between; align-items: center; width: 100%; box-sizing: border-box; margin: 0 0 8px; padding: 13px 18px; border: 1px solid rgba(255,255,255,.14); border-radius: 12px; background: transparent; color: var(--txt); font: 500 15px inherit; cursor: pointer; text-align: left; }
+.srow:hover, .srow.sel { background: rgba(255,255,255,.08); } .srow span:last-child { color: var(--mut); }
+body.nohint #khint { display: none !important; }
+#tmenu .srows { display: flex; flex-direction: column; margin-top: 10px; } #tmenu .srow { font-size: 14px; padding: 11px 16px; } #tmenu .srow.sel { background: rgba(255,210,90,.16); border-color: transparent; }
 .keys { color: #8b97ab; font-size: 12.5px; margin-top: 18px; } .keys kbd { background: rgba(255,255,255,.08); color: var(--txt); }
 /* 타이틀 */
 #title { align-items: center; justify-content: center; padding: 0; text-align: center; background: radial-gradient(ellipse at center, rgba(7,11,20,.38), rgba(7,11,20,.62)), linear-gradient(0deg, rgba(7,11,20,.55), transparent 28%); }
@@ -482,7 +486,6 @@ html, body { font-family: "Inter", "Noto Sans KR", "Apple SD Gothic Neo", "Malgu
 #tmenu .ti2.sel { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); font-weight: 700; }
 #tmenu .tpanel { background: rgba(15,23,38,.92); border: 1px solid var(--line); border-radius: 14px; text-align: left; } #tmenu .tpanel h3 { color: var(--acc); }
 #tlogin { top: auto; bottom: 30px; right: 40px; border: 0; background: none; color: var(--mut); padding: 0; font-size: 13px; }
-#tcredit { position: absolute; left: 40px; bottom: 30px; font-size: 13px; color: var(--mut); }
 #viewname { display: block; position: absolute; right: auto; left: 50%; transform: translateX(-50%); bottom: 30px; font-size: 13px; font-weight: 500; letter-spacing: .02em; color: #e6e9ef; text-shadow: 0 1px 8px rgba(0,0,0,.7); }
 /* 체포 · 재판 */
 #arrest { background: radial-gradient(ellipse at center, rgba(10,16,28,.9), rgba(5,8,15,.97)); font-family: inherit; }
@@ -585,6 +588,7 @@ html, body { font-family: "Inter", "Noto Sans KR", "Apple SD Gothic Neo", "Malgu
 <div id="pause" class="ov"><div class="panel">
   <h2>일시정지</h2><div id="pstats"></div>
   <button class="btn pri" id="pResume">계속하기</button>
+  <div id="psettings"></div>
   <button class="btn" id="pQual">화질: 자동</button>
   <button class="btn" id="pVol">소리: 보통</button>
   <button class="btn" id="pReset">저장 지우고 처음부터</button>
@@ -597,7 +601,6 @@ html, body { font-family: "Inter", "Noto Sans KR", "Apple SD Gothic Neo", "Malgu
   <h1 class="logo"><b>잠실</b> <i>112</i></h1>
   <div id="tbtns" style="display:none"><button class="btn hide" id="tCont">이어하기</button><button class="btn pri" id="tStart">새로 시작</button></div>
   <div id="viewname"></div>
-  <div id="tcredit">원작 빨리빨리 서울 · wonjangCoding</div>
   <div id="tlogin">로그인 (준비 중)</div>
   <div id="tmenu"></div>
   <div id="tload"><div class="logo"><b>잠실</b> <i>112</i></div><div id="tloadbar"><div></div></div></div>
