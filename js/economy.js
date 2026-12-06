@@ -394,7 +394,7 @@
   function fillFac(sel) {
     const keep = sel.value, L = facilities().sort((a, b) => a.d - b.d); Ec.fac = L;
     sel.textContent = ''; const o0 = document.createElement('option'); o0.value = ''; o0.textContent = '시설 찾기'; sel.appendChild(o0);
-    for (const g of ['ATM', '편의점', '집', '병원·경찰서', '차량 서비스']) {
+    for (const g of ['ATM', '편의점', '집', '병원·경찰서', '차량 서비스', '레저']) {
       const og = document.createElement('optgroup'); og.label = g;
       for (const f of L) if (f.g === g) { const o = document.createElement('option'); o.value = String(f.id); o.textContent = f.n + ' · ' + dtxt(f.d); og.appendChild(o); }
       sel.appendChild(og);
