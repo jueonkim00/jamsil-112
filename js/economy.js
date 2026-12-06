@@ -11,7 +11,7 @@
   const sfx = (n, x, z, k) => { if (SG.audio && SG.audio.sfx) SG.audio.sfx(n, x, z, k); };
   const BRANDS = ['GS25', 'CU', '세븐일레븐'];
   const RANKS = ['프로', '공격적', '폭력적', '사이코', '구제불능'], RT = [0, 12, 35, 80, 160];
-  const HOMES = [{ name: '잠실 원룸', price: 30000000, cd: 600, col: 0x6d7f8f }, { name: '리센츠 아파트', price: 300000000, cd: 300, col: 0x8a6f4d }, { name: '잠실 엘스 펜트하우스', price: 1000000000, cd: 120, col: 0x2f4f6f }];
+  const HOMES = [{ name: '잠실 원룸', price: 3000000, cd: 600, col: 0x6d7f8f }, { name: '리센츠 아파트', price: 6000000, cd: 300, col: 0x8a6f4d }, { name: '잠실 엘스 펜트하우스', price: 9000000, cd: 120, col: 0x2f4f6f }];
   const GARAGE_FEE = 30000, GPS_TYPES = { sports: 1, suv: 1, racer: 1 };
   const SELL = { compact: 1200000, sedan: 2200000, suv: 3600000, sports: 7500000, racer: 6500000, taxi: 1600000, evTaxi: 2800000, truck: 1500000, bus: 4000000, scooter: 700000 };
   const OUTFITS = [[0xd9a21c, 0x27324c], [0x1b1c21, 0x1f2026], [0xb02a2a, 0x2a3a5a], [0xe8e8e4, 0x555a66], [0x2f6a4a, 0x2b2b2b], [0x2b4a9a, 0x1a1a22]];
@@ -635,7 +635,7 @@
     // 저장
     saveT -= dt; if (dirty && saveT <= 0) { saveT = 5; Ec.save(); }
   };
-  const price = v => Math.round((SELL[v.type] || 1500000) * (v.stolen ? 0.35 : 0.5) / 10000) * 10000;   // 장물은 35%, 정상 차량은 50%
+  const price = v => Math.max(1000, Math.round((SELL[v.type] || 1500000) / 7500000 * 200000 * (v.stolen ? 0.7 : 1) / 1000) * 1000);   // 가장 비싼 차가 ₩200,000 (장물은 70%)   // 장물은 35%, 정상 차량은 50%
   function garageIn() {
     const v = Pl.veh;
     if (Po.level > 0 && Po.seen) { H.toast('경찰이 보고 있어서 입고할 수 없다', 'bad'); sfx('deny'); return; }
@@ -647,7 +647,6 @@
   function fenceSell() {
     const v = Pl.veh;
     if (v.stolen && v.gps) { H.toast('GPS가 달린 차는 안 받는다 · 카센터에서 먼저 떼고 와', 'bad'); sfx('deny'); return; }
-    if (v.stolen && Po.level > 0) { H.toast('수배 중엔 거래 안 한다', 'bad'); sfx('deny'); return; }
     const p = price(v);
     if (SG.jobs && SG.jobs.job) SG.jobs.cancel(); Pl.exit(true); V.remove(v); payIn(p); sfx('cash');
     H.banner(v.stolen ? '장물 판매' : '중고차 매각', '+' + won(p), 3, '#ffcb80');
