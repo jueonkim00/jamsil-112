@@ -42,13 +42,13 @@
   Ec.save = () => {
     if (!Ec.started || SG.app.state !== 'play') return;
     try {
-      const v = Pl.veh, o = { v: 1, money: M.money, bank: Ec.bank, priors: Cb ? Cb.priors : 0, pts: Ec.pts, irr: Ec.irr, outfit, homes: Ec.owned, pos: { x: v ? v.x : Pl.x, z: v ? v.z : Pl.z, yaw: v ? v.yaw : Pl.yaw } };
+      const v = Pl.veh, o = { v: 1, money: M.money, bank: Ec.bank, priors: Cb ? Cb.priors : 0, pts: Ec.pts, irr: Ec.irr, outfit, homes: Ec.owned, tod: SG.env ? SG.env.tod : null, day: SG.env ? SG.env.day : 0, pos: { x: v ? v.x : Pl.x, z: v ? v.z : Pl.z, yaw: v ? v.yaw : Pl.yaw } };
       if (v && !v.dead) o.veh = { type: v.type, gps: !!v.gps, stolen: !!v.stolen };
       localStorage.setItem(KEY, JSON.stringify(o)); dirty = false;
     } catch (e) { }
   };
   Ec.load = () => {
-    try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s) return false; M.money = Math.max(0, +s.money || 0); Ec.bank = Math.max(0, +s.bank || 0); Ec.pts = +s.pts || 0; Ec.irr = !!s.irr; if (Cb) Cb.priors = s.priors | 0; setOutfit((s.outfit | 0) % OUTFITS.length, true); Ec.owned = s.homes || {}; Ec.pos = s.pos || null; Ec.posVeh = s.veh || null; return true; } catch (e) { return false; }
+    try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!s) return false; M.money = Math.max(0, +s.money || 0); Ec.bank = Math.max(0, +s.bank || 0); Ec.pts = +s.pts || 0; Ec.irr = !!s.irr; if (Cb) Cb.priors = s.priors | 0; setOutfit((s.outfit | 0) % OUTFITS.length, true); Ec.owned = s.homes || {}; if (SG.env && typeof s.tod === 'number') { SG.env.tod = clamp(s.tod, 0, 23.99); SG.env.day = s.day | 0; if (SG.env.apply) SG.env.apply(); } Ec.pos = s.pos || null; Ec.posVeh = s.veh || null; return true; } catch (e) { return false; }
   };
   Ec.reset = () => { try { localStorage.removeItem(KEY); } catch (e) { } };
 
@@ -507,7 +507,7 @@
     let nr = null, nd = 1e9; for (const a of Ec.atms) { const d = hyp(a.x - Pl.x, a.z - Pl.z); if (d < nd) { nd = d; nr = a; } }
     const L = SG.law, row = (a, b) => '<div><span>' + a + '</span><b>' + b + '</b></div>';
     return row('은행', won(Ec.bank)) + (nr ? row('가까운 ATM', nd < 12 ? '바로 앞' : Math.round(nd) + 'm') : '') + row('내 집', Object.keys(Ec.owned).length + ' / ' + Ec.homes.length)
-      + row('범죄 프로필', Ec.rank() + (Cb && Cb.priors ? ' · 전과 ' + Cb.priors + '범' : '')) + (L ? row('벌점', L.pts + (L.susp ? ' · 면허 정지' : '')) + (L.due > 0 ? row('미납 범칙금', won(L.due)) : '') : '');
+      + row('범죄 프로필', Ec.rank() + (Cb && Cb.priors ? ' · 전과 ' + Cb.priors + '범' : '')) + (L ? row('벌점', L.pts + (L.susp ? ' · 면허 정지' : '')) + (L.due > 0 ? row('미납 범칙금', won(L.due)) : '') : '') + (SG.jobs ? SG.jobs.statsRows().map(r => row(r[0], r[1])).join('') : '');
   };
 
   // ---------- 매 프레임 ----------

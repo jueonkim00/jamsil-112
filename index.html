@@ -500,6 +500,14 @@ body.nohint #khint { display: none !important; }
 #arrest #arrestBtns button:hover { background: rgba(255,255,255,.1); } #arrest #arrestBtns button:first-child:hover { background: #ffe08a; }
 #arrest #arrestBtns button small { display: none; } #arrest #arrestBtns kbd { background: transparent; color: var(--mut); padding: 0; margin: 0; min-width: 0; }
 #arrest #arrestBtns button:first-child kbd { color: rgba(26,20,5,.6); }
+/* 전투·조작키 안내 */
+body #khint { left: 20px; top: 20px; padding: 5px 11px; background: rgba(10,15,26,.55); color: var(--mut); font: 500 12px "Inter","Noto Sans KR",sans-serif; }
+body #keyhelp { width: min(400px, 90vw); padding: 22px 26px; border-radius: 16px; background: rgba(10,15,26,.92); border: 1px solid var(--line); box-shadow: none; color: var(--txt); font: 400 14px "Inter","Noto Sans KR",sans-serif; }
+body #keyhelp b { font-size: 18px; font-weight: 700; margin-bottom: 12px; } body #keyhelp td { padding: 5px 0; color: var(--mut); } body #keyhelp td:first-child { color: var(--txt); }
+body #keyhelp kbd { background: rgba(255,255,255,.08); color: var(--txt); font: 600 12px "Inter",sans-serif; padding: 2px 8px; border-radius: 6px; }
+body #keyhelp small { opacity: 1; color: var(--mut); }
+body #hpbar { width: 200px; height: 4px; bottom: 28px; background: rgba(255,255,255,.14); border-radius: 2px; }
+body #hpbar > * { border-radius: 2px; }
 </style>
 </head>
 <body>
@@ -593,7 +601,7 @@ body.nohint #khint { display: none !important; }
   <button class="btn" id="pVol">소리: 보통</button>
   <button class="btn" id="pReset">저장 지우고 처음부터</button>
   <div class="keys">
-    <div><kbd>W A S D</kbd>이동 · 운전</div><div><kbd>마우스</kbd>시점 (클릭해서 고정)</div><div><kbd>Shift</kbd>달리기</div><div><kbd>Space</kbd>점프 · 사이드브레이크</div><div><kbd>F</kbd>차 타기 · 내리기 · 탈취</div><div><kbd>E</kbd>ATM · 강도 · 카센터 · 장물</div><div><kbd>H</kbd>경적</div><div><kbd>C</kbd>시점 전환</div><div><kbd>M</kbd>전체 지도</div><div><kbd>N</kbd>라디오 채널</div><div><kbd>Q</kbd>권총 꺼내기 (우클릭 조준 · 좌클릭 발사)</div><div><kbd>R</kbd>장전 · 차를 도로로 되돌리기</div><div><kbd>G</kbd>응급 키트</div><div><kbd>Y</kbd>옷 갈아입기</div><div><kbd>K</kbd>조작 도움말</div><div><kbd>Esc</kbd>멈춤</div>
+    <div><kbd>W A S D</kbd>이동 · 운전</div><div><kbd>마우스</kbd>시점 (클릭해서 고정)</div><div><kbd>Shift</kbd>달리기</div><div><kbd>Space</kbd>점프 · 사이드브레이크</div><div><kbd>F</kbd>차 타기 · 내리기 · 탈취</div><div><kbd>E</kbd>ATM · 강도 · 카센터 · 장물</div><div><kbd>J</kbd>알바 (택배·택시)</div><div><kbd>H</kbd>경적</div><div><kbd>C</kbd>시점 전환</div><div><kbd>M</kbd>전체 지도</div><div><kbd>N</kbd>라디오 채널</div><div><kbd>Q</kbd>권총 꺼내기 (우클릭 조준 · 좌클릭 발사)</div><div><kbd>R</kbd>장전 · 차를 도로로 되돌리기</div><div><kbd>G</kbd>응급 키트</div><div><kbd>Y</kbd>옷 갈아입기</div><div><kbd>K</kbd>조작 도움말</div><div><kbd>Esc</kbd>멈춤</div>
   </div>
 </div></div>
 <div id="title" class="ov">
@@ -626,6 +634,7 @@ body.nohint #khint { display: none !important; }
 <script src="js/economy.js"></script>
 <script src="js/circuit.js"></script>
 <script src="js/law.js"></script>
+<script src="js/jobs.js"></script>
 <script src="js/titlemenu.js"></script>
 <script src="js/game-stub.js"></script>
 <script src="js/hud.js"></script>
