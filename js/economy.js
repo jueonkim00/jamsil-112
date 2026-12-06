@@ -568,7 +568,7 @@
     if (Ec.el) {
       let nr = null, nd = 1e9; for (const a of Ec.atms) { const d = hyp(a.x - Pl.x, a.z - Pl.z); if (d < nd) { nd = d; nr = a; } }
       let at = ''; if (nr) { const cam = G.cam, dx = nr.x - Pl.x, dz = nr.z - Pl.z, fx = cam.tx - cam.x, fz = cam.tz - cam.z, ang = Math.atan2(dx * fz - dz * fx, dx * fx + dz * fz), ar = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8]; at = '<br>가까운 ATM ' + (nd < 12 ? '· 바로 앞' : ar + ' ' + Math.round(nd) + 'm'); }
-      Ec.el.style.display = ''; Ec.el.innerHTML = '은행 ' + won(Ec.bank) + at + (Ec.homes.length ? '<br>내 집 ' + Object.keys(Ec.owned).length + '/' + Ec.homes.length : '') + '<br>범죄 프로필 · ' + Ec.rank() + (Cb && Cb.priors ? ' · 전과 ' + Cb.priors + '범' : '');
+      Ec.el.style.display = ''; Ec.el.innerHTML = '은행 ' + won(Ec.bank) + at + (Ec.homes.length ? '<br>내 집 ' + Object.keys(Ec.owned).length + '/' + Ec.homes.length : '') + '<br>범죄 프로필 · ' + Ec.rank() + (Cb && Cb.priors ? ' · 전과 ' + Cb.priors + '범' : '') + (SG.law ? SG.law.hud() : '');
     }
     // 경찰 기억 갱신 (경찰이 보고 있을 때의 차량·옷을 기억한다)
     if (Po.level > 0) {
@@ -599,6 +599,7 @@
         }
       }
       if (!Pl.veh && Ec.fence && near(Ec.fence.zone.x, Ec.fence.zone.z, 9)) tip = '중고차 매입소 · 훔친 차를 타고 와서 세워야 해요';
+      if (!Pl.veh && Ec.garage && near(Ec.garage.zone.x, Ec.garage.zone.z, 9)) tip = '스피드 카센터 · 차를 타고 와서 세워야 해요';
       if (!Pl.veh) { /* 도보 안내 위에서 처리 */ } else if (Math.abs(v.spd) < 3) {
         const gz = Ec.garage && Ec.garage.zone, fz = Ec.fence && Ec.fence.zone;
         if (gz && near(gz.x, gz.z, 7)) { tip = 'E · 카센터 입고 · GPS 제거·도색·수배 정보 초기화 ' + won(GARAGE_FEE); act = garageIn; }
@@ -618,6 +619,7 @@
     if (Po.level > 0 && Po.seen) { H.toast('경찰이 보고 있어서 입고할 수 없다', 'bad'); sfx('deny'); return; }
     if (Ec.total() < GARAGE_FEE) { H.toast('돈이 부족해요 (' + won(GARAGE_FEE) + ')', 'bad'); sfx('deny'); return; }
     Ec.charge(GARAGE_FEE); v.gps = false; Ec.mark = null; if (Po.level > 0) Po.clear();
+    { const D0 = SG.data.paints, cur = v.paint; let np = D0[Math.floor(Math.random() * D0.length)]; if (np === cur) np = D0[(D0.indexOf(np) + 1) % D0.length]; const rgb = SG.rgb(np); v.paint = np; v.pr = rgb[0] / 255; v.pg = rgb[1] / 255; v.pb = rgb[2] / 255; }   // 도색: 경찰이 기억한 차 색이 바뀐다
     H.banner('카센터 입고 완료', 'GPS 제거 · 도색 · 수배 정보가 초기화됐습니다', 3, '#3fe0b5'); sfx('ui');
   }
   function fenceSell() {

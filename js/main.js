@@ -85,8 +85,8 @@
     };
     next();
   }
-  const MODS = ['veh', 'people', 'traffic', 'player', 'police', 'combat', 'economy', 'circuit', 'missions', 'hud', 'audio'];
-  const UPD = ['player', 'veh', 'traffic', 'people', 'police', 'combat', 'economy', 'circuit', 'missions'];
+  const MODS = ['veh', 'people', 'traffic', 'player', 'police', 'combat', 'economy', 'circuit', 'law', 'missions', 'hud', 'audio'];
+  const UPD = ['player', 'veh', 'traffic', 'people', 'police', 'combat', 'economy', 'circuit', 'law', 'missions'];
 
   function ready() {
     setLoad(1, '준비 완료!');
