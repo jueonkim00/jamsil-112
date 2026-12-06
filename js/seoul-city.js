@@ -428,6 +428,41 @@
       }
     return best ? roadSample(best, seg) : null;
   };
+  // 건물 외곽선 표본(꼭짓점·변 중점·중심)이 차도 한가운데(폭 안쪽 0.8m)에 들어가 있으면 도로 위 건물로 본다
+  C.buildingOnRoad = function (b) {
+    if (b._onRoad !== undefined) return b._onRoad;
+    let res = false;
+    if (!b.n && b.p && b.p.length >= 3) {
+      const pts = [];
+      let sx = 0, sz = 0;
+      for (let i = 0; i < b.p.length; i++) {
+        const a = b.p[i], c = b.p[(i + 1) % b.p.length];
+        pts.push([a[0], -a[1]], [(a[0] + c[0]) / 2, -(a[1] + c[1]) / 2]);
+        sx += a[0]; sz -= a[1];
+      }
+      pts.push([sx / b.p.length, sz / b.p.length]);
+      let hit = 0;
+      for (const [x, z] of pts) if (C.coveredByRoad(x, z, -0.5)) hit++;
+      res = hit / pts.length >= 0.12;
+    }
+    b._onRoad = res;
+    return res;
+  };
+  // 지상 차도(교량·터널 제외)가 (x,z)를 margin만큼 덮고 있는지. skipRoad는 자기 도로라 제외.
+  C.coveredByRoad = function (x, z, margin, skipRoad) {
+    const ci = cell(x), cj = cell(z);
+    for (let j = cj - 1; j <= cj + 1; j++)
+      for (let i = ci - 1; i <= ci + 1; i++) {
+        const entries = roadCells.get(key(i, j));
+        if (!entries) continue;
+        for (const s of entries) {
+          if (s.tunnel || s.road.bridge || s.road === skipRoad) continue;
+          const q = project(x, z, s);
+          if (q.d2 < (s.hw + margin) ** 2) return true;
+        }
+      }
+    return false;
+  };
   C.roadAt = function (x, z, yRef) {
     const entries = roadCells.get(key(cell(x), cell(z)));
     if (!entries) return null;
@@ -825,7 +860,7 @@
       n.signal = signal;
     }
     for (const [id, b] of map.buildings.entries()) {
-      if (!C.isSurfaceBuilding(b)) continue;
+      if (!C.isSurfaceBuilding(b) || C.buildingOnRoad(b)) continue;
       // 광화문과 숭례문은 홍예 사이를 지나도록 랜드마크 모델에서 개별 석축 충돌면을 등록한다.
       if (id === 35 || id === 4666 || id === 4667 || b.n==='흥인지문' || b.n==='동대문역 7번출구') continue;
       if (!b.p || b.p.length < 3) continue;

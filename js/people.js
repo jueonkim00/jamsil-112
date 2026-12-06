@@ -72,10 +72,18 @@
         for (let i = 0; i < count; i++) {
           const x = from.x + seg.dx * (i * length + 3) - seg.dz * offset;
           const z = from.z + seg.dz * (i * length + 3) + seg.dx * offset;
-          const half = (length - 6) / 2, cx = x + seg.dx * half, cz = z + seg.dz * half;
+          // 다른 차도에 걸치는 구간은 잘라내고, 안 걸치는 가장 긴 구간만 쓴다
+          const Lp = length - 6; let u0 = -1, bestU = 0, bestL = 0;
+          for (let u = 0; u <= Lp + 0.01; u += 2) {
+            const ok = !C.coveredByRoad(x + seg.dx * u, z + seg.dz * u, 0.9, seg.road);
+            if (ok && u0 < 0) u0 = u;
+            if ((!ok || u + 2 > Lp + 0.01) && u0 >= 0) { const e = ok ? u : u - 2; if (e - u0 > bestL) { bestL = e - u0; bestU = u0; } u0 = -1; }
+          }
+          if (bestL < 8) { P.cut = (P.cut || 0) + 1; continue; }
+          const sx = x + seg.dx * bestU, sz = z + seg.dz * bestU, half = bestL / 2, cx = sx + seg.dx * half, cz = sz + seg.dz * half;
           const y = C.groundY(cx, cz);
           if (C.isWater(cx, cz) || C.pushOut(cx, cz, .45, y + .2, y + 1.6)) continue;
-          P.loops.push({x, z, cx, cz, dx: seg.dx, dz: seg.dz, per: half * 4, w: 0.35});
+          P.loops.push({x: sx, z: sz, cx, cz, dx: seg.dx, dz: seg.dz, per: half * 4, w: 0.35});
         }
       }
     }

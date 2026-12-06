@@ -597,7 +597,9 @@
           if (Cb.armed) { tip = 'E · 강도 (총을 든 채로 4초 버티기)'; act = () => startRob(s); } else tip = 'Q로 권총을 꺼내면 강도를 할 수 있어요';
           break;
         }
-      } else if (Math.abs(v.spd) < 3) {
+      }
+      if (!Pl.veh && Ec.fence && near(Ec.fence.zone.x, Ec.fence.zone.z, 9)) tip = '중고차 매입소 · 훔친 차를 타고 와서 세워야 해요';
+      if (!Pl.veh) { /* 도보 안내 위에서 처리 */ } else if (Math.abs(v.spd) < 3) {
         const gz = Ec.garage && Ec.garage.zone, fz = Ec.fence && Ec.fence.zone;
         if (gz && near(gz.x, gz.z, 7)) { tip = 'E · 카센터 입고 · GPS 제거·도색·수배 정보 초기화 ' + won(GARAGE_FEE); act = garageIn; }
         else if (fz && near(fz.x, fz.z, 7) && v.stolen) { tip = 'E · 장물 판매 ' + won(price(v)) + (v.gps ? ' (GPS 제거 필요)' : ''); act = fenceSell; }

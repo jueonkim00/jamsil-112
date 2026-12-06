@@ -249,10 +249,14 @@
       const overRiver=riverSpan&&C.waterName(x,z)==='한강';
       const raised=riverSpan&&(overRiver||y-C.groundY(x+nx*1.5,z+nz*1.5,y+.6)>1.9);
       // 수상 차도 사이 또는 지상 진입로의 실제 평면 합류부는 열린 상태로 둔다.
-      const adjoining=riverSpan&&[0,1.8,3.6].some(step=>{
+      const adjoining=riverSpan?[0,1.8,3.6].some(step=>{
         const road=C.roadAt(x+nx*step,z+nz*step,y);
         return road && Math.abs(y-road.y)<(overRiver?2.8:1.25);
-      });
+      }):(()=>{   // 육상 교량도 다른 차도 바로 위/옆에 걸치면 가드레일을 세우지 않는다
+        const road=C.roadAt(x,z,y);
+        if(road&&Math.abs(y-road.y)<1.25){W.stats.railSkip=(W.stats.railSkip||0)+1;return true;}
+        return false;
+      })();
       const top=adjoining?-.04:1.06;
       deckFascia(g.solid(0x737c83),side,x0,z0,y0,x1,z1,y1,top);
       if(adjoining)continue;
@@ -324,6 +328,7 @@
           const s=(Math.floor(s0/64)+j+1)*64,t=(s-s0)/len,side=((s/64)|0)%2?1:-1;
           const x=a.x+dx*t+roadRX*(hw+1)*side,z=a.z+dz*t+roadRZ*(hw+1)*side;
           if (x<map.bbox_m[0]||x>map.bbox_m[2]||z< -map.bbox_m[3]||z> -map.bbox_m[1])continue;
+          if (!r.bridge && C.coveredByRoad(x,z,.5,r)) {W.stats.lampSkip=(W.stats.lampSkip||0)+1;continue;}   // 다른 도로 위에 서는 가로등은 만들지 않는다
           const y=r.bridge?baseA+(baseB-baseA)*t:C.terrainY(x,z),g=W.chunk(x,z,'detail');
           g.solid(0x69747b).cyl(x,y,z,.12,7.6,5,.075,0).beam(x,y+7.52,z,x-roadRX*side*1.9,y+7.85,z-roadRZ*side*1.9,.12);
           g.lay(0,M.LAMP).c(0xffeccd).cbox(x-roadRX*side*1.9,y+7.75,z-roadRZ*side*1.9,.56,.11,.4);
@@ -435,7 +440,7 @@
   W.buildBuildings=(begin,end)=>{
     for(let i=begin;i<Math.min(end,map.buildings.length);i++){
       const b=map.buildings[i];
-      if(C.isSurfaceBuilding(b))building(b,i,false);
+      if(C.isSurfaceBuilding(b)&&!C.buildingOnRoad(b))building(b,i,false);else if(C.isSurfaceBuilding(b))W.stats.bldSkip=(W.stats.bldSkip||0)+1;
     }
   };
   function fillGaps(){
