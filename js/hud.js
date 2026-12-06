@@ -110,6 +110,7 @@
     return cv;
   }
   function mkLabels() {
+    try { if (SG.landmarks && SG.landmarks.places) for (const p of SG.landmarks.places()) places.push(p); } catch (e) { console.error('landmark places', e); }
     labels = places.map(l => ({
       t: l.n.replace('동대문디자인플라자', 'DDP').replace('숭례문(남대문)', '숭례문'),
       x: l.p[0], z: -l.p[1], s: l.n.endsWith('대교') ? 1 : 2

@@ -10,10 +10,42 @@
   const K = SG.keepout = { rects: [] };
   const PL = { x0: GATE.x - 34, x1: GATE.x + 178, z0: GATE.z - 42, z1: GATE.z + 42 };
   K.rects.push([PL.x0, PL.x1, PL.z0, PL.z1]);
-  K.rects.push([10790 - 42, 10790 + 42, 6335 - 34, 6335 + 34]);   // 매직아일랜드 성 자리(OSM의 작은 건물들은 빼고 직접 짓는다)
+  const LAKE = [10790, 6335, 950];                 // 석촌호수: 이 안에서 물에 걸친 건물은 짓지 않는다
+  let CP;
+  // 매직아일랜드 위치와 다리 방향을 한 번만 정한다(건물 생성 전에 불러도 되도록 지연 계산)
+  function planCastle() {
+    if (CP !== undefined) return CP;
+    CP = null; const C = SG.city; if (!C || !C.isWater) return null;
+    let best = null;
+    for (let dx = -90; dx <= 90; dx += 10) for (let dz = -90; dz <= 90; dz += 10) {
+      const x = 10790 + dx, z = 6335 + dz; let ok = true;
+      for (const [ax, az] of [[-34, -26], [34, -26], [-34, 26], [34, 26], [0, 0]]) if (!C.isWater(x + ax, z + az)) ok = false;
+      if (ok) { const d = hyp(dx, dz); if (!best || d < best.d) best = { x, z, d }; }
+    }
+    if (!best) return null;
+    const X = best.x, Z = best.z, y0 = C.terrainY(X, Z), top = y0 + 0.9;
+    let bd = null;
+    for (const [ax, az, edge] of [[1, 0, 36], [-1, 0, 36], [0, 1, 28], [0, -1, 28]]) {
+      let L = 0; while (L < 140 && C.isWater(X + ax * (edge + L), Z + az * (edge + L))) L += 4;
+      if (L < 140 && (!bd || L < bd.L)) bd = { ax, az, edge, L: L + 10 };      // 물가에서 10 m 더 육지로 걸친다
+    }
+    CP = { X, Z, y0, top, bd };
+    K.rects.push([X - 42, X + 42, Z - 34, Z + 34]);
+    if (bd) {                                           // 다리 끝 너머 28 m까지는 건물을 비워 길이 막히지 않게
+      const e0 = bd.edge, e1 = bd.edge + bd.L + 28, hw = 9;
+      const a = [X + bd.ax * e0, Z + bd.az * e0], b = [X + bd.ax * e1, Z + bd.az * e1];
+      CP.corr = [Math.min(a[0], b[0]) - (bd.az ? hw : 0), Math.max(a[0], b[0]) + (bd.az ? hw : 0), Math.min(a[1], b[1]) - (bd.ax ? hw : 0), Math.max(a[1], b[1]) + (bd.ax ? hw : 0)];
+      K.rects.push(CP.corr);
+    }
+    return CP;
+  }
   K.hit = function (b) {
+    planCastle();
     let sx = 0, sz = 0; for (const q of b.p) { sx += q[0]; sz -= q[1]; } sx /= b.p.length; sz /= b.p.length;
     for (const r of K.rects) if (sx > r[0] && sx < r[1] && sz > r[2] && sz < r[3]) return true;
+    if (hyp(sx - LAKE[0], sz - LAKE[1]) < LAKE[2]) {   // 호수 위에 걸친 건물(OSM의 선착장·매점 등)은 지운다
+      const C = SG.city; if (C && C.isWater) { if (C.isWater(sx, sz)) return true; for (const q of b.p) if (C.isWater(q[0], -q[1])) return true; }
+    }
     return false;
   };
 
@@ -34,6 +66,12 @@
         return { typ: z.typ, body: z.body[i], roof: z.roof };
       }
       return null;
+    },
+    castle: () => planCastle(),
+    places() {
+      const out = [{ n: '세계평화의 문', p: [GATE.x, -GATE.z], radius: 14, zoom: 4 }, { n: '평화의 광장', p: [GATE.x + 70, -GATE.z], radius: 20, zoom: 3.6 }];
+      const cp = planCastle(); if (cp) { out.push({ n: '매직아일랜드 성', p: [cp.X, -cp.Z], radius: 10, zoom: 4.2 }, { n: '자이로드롭 (매직아일랜드)', p: [cp.X + 27, -(cp.Z - 16)], radius: 6, zoom: 5 }); }
+      return out;
     },
     pre() {
       const W = SG.world, C = SG.city, T = SG.tex, Ec = SG.economy, bb = Ec && Ec.kit ? Ec.kit.bb : [];
@@ -60,13 +98,13 @@
     bb.push([x0 - 12, x1 + 12, z0 - 12, z1 + 12]);
     // 문: 높이 24 m, 지붕 62 x 37 m, 끝으로 갈수록 날개처럼 치솟는 처마
     const Y = top, hAt = v => 17.5 + 6.5 * Math.pow(Math.abs(v) / 31, 2.2), wAt = v => 18.5 - 4.5 * Math.pow(Math.abs(v) / 31, 2);
-    const mural = [0x2f5fc8, 0xd23b2f, 0xf2c230, 0x2f9a5a, 0xf0f0ec, 0x7a5cc8];
+    const MODE = SG.MODE, mural = [0x2f5fc8, 0xd23b2f, 0xf2c230, 0x2f9a5a, 0xf0f0ec, 0x7a5cc8];
     for (let v = -31; v < 31; v += 2) {
       const h = hAt(v + 1), w = wAt(v + 1), zA = GZ + v, zB = GZ + v + 2.02;
       g.solid(0xe3e7e9); g.box(GX - w, Y + h - 1.9, zA, GX + w, Y + h, zB);
       const band = Math.floor((v + 31) / 6) % mural.length;
-      g.solid(mural[band]); g.box(GX - w, Y + h - 2.05, zA, GX, Y + h - 1.9, zB);
-      g.solid(mural[(band + 2) % mural.length]); g.box(GX, Y + h - 2.05, zA, GX + w, Y + h - 1.9, zB);
+      g.lay(0, MODE.NIGHT).c(mural[band]); g.box(GX - w, Y + h - 2.05, zA, GX, Y + h - 1.9, zB);
+      g.lay(0, MODE.NIGHT).c(mural[(band + 2) % mural.length]); g.box(GX, Y + h - 2.05, zA, GX + w, Y + h - 1.9, zB);
       g.solid(0xc7ccd0); g.box(GX - w - 0.25, Y + h - 1.9, zA, GX - w, Y + h + 0.5, zB); g.box(GX + w, Y + h - 1.9, zA, GX + w + 0.25, Y + h + 0.5, zB);
     }
     g.solid(0xf1f1ee);
@@ -78,7 +116,23 @@
     }
     // 평화의 불: 화강암 받침 위의 영원히 꺼지지 않는 불꽃
     g.solid(0x4b4f55); g.box(GX - 2.4, Y, GZ - 2.4, GX + 2.4, Y + 1.2, GZ + 2.4); C.addBox(GX - 2.4, GZ - 2.4, GX + 2.4, GZ + 2.4, Y - 1, Y + 1.2);
-    g.solid(0xff7a1a); g.box(GX - 1, Y + 1.2, GZ - 1, GX + 1, Y + 2.2, GZ + 1); g.solid(0xffb52e); g.box(GX - 0.6, Y + 2.2, GZ - 0.6, GX + 0.6, Y + 3.1, GZ + 0.6); g.solid(0xffe27a); g.box(GX - 0.25, Y + 3.1, GZ - 0.25, GX + 0.25, Y + 3.8, GZ + 0.25);
+    g.lay(0, MODE.LED).c(0xff7a1a); g.box(GX - 1, Y + 1.2, GZ - 1, GX + 1, Y + 2.2, GZ + 1); g.lay(0, MODE.LED).c(0xffb52e); g.box(GX - 0.6, Y + 2.2, GZ - 0.6, GX + 0.6, Y + 3.1, GZ + 0.6); g.lay(0, MODE.LED).c(0xffe27a); g.box(GX - 0.25, Y + 3.1, GZ - 0.25, GX + 0.25, Y + 3.8, GZ + 0.25);
+    W.glow.push(GX, Y + 2.6, GZ, 7, 255, 150, 60, 1); W.glow.push(GX, Y + 2.6, GZ, 3.2, 255, 205, 120, 2);
+    // 야간 조명: 지붕 밑면 투광, 기둥 아래 조명, 광장 가로등(밤에만 켜진다)
+    for (let v = -30; v <= 30; v += 6) {
+      const h = hAt(v), w = wAt(v);
+      g.lay(0, MODE.NIGHT).c(0xfff0cf); g.box(GX - w + 0.6, Y + h - 2.2, GZ + v - 0.25, GX + w - 0.6, Y + h - 2.05, GZ + v + 0.25);
+      if (v % 12 === 0) { W.glow.push(GX - w * 0.55, Y + h - 2.6, GZ + v, 3.4, 255, 226, 170, 0); W.glow.push(GX + w * 0.55, Y + h - 2.6, GZ + v, 3.4, 255, 226, 170, 0); }
+    }
+    for (const [pu, pv] of [[-8, -17], [8, -17], [-8, 17], [8, 17]]) {
+      g.lay(0, MODE.NIGHT).c(0xfff2d6); g.box(GX + pu - 2.3, Y + 0.7, GZ + pv - 2.3, GX + pu + 2.3, Y + 0.95, GZ + pv + 2.3);
+      W.glow.push(GX + pu, Y + 1.5, GZ + pv + (pv < 0 ? -2.6 : 2.6), 3.8, 255, 232, 190, 0);
+    }
+    for (let x = GX - 14; x < x1 - 6; x += 15) for (const z of [GZ - 31, GZ + 31]) {
+      g.solid(0x3c4148); g.box(x - 0.1, top, z - 0.1, x + 0.1, top + 7.2, z + 0.1);
+      g.lay(0, MODE.LAMP).c(0xfff0d0); g.box(x - 0.45, top + 7.2, z - 0.45, x + 0.45, top + 7.55, z + 0.45);
+      W.glow.push(x, top + 7.3, z, 2.8, 255, 229, 186, 0);
+    }
     if (T.plain) { const rec = T.plain('wide', 'lm_peacegate', '세계평화의 문', '#20262e', '#f2f2ee', '1988 서울올림픽 · 김중업'); W.sign(g, rec, GX - 20.5, Y + 3.2, GZ, 14, 1.6, -1, 0); W.sign(g, rec, GX + 20.5, Y + 3.2, GZ, 14, 1.6, 1, 0); }
     // 광장 가장자리: 만국기와 가로수
     const cols = [0xd23b2f, 0x2f5fc8, 0xf2c230, 0x2f9a5a, 0xf0f0ec, 0xe0822a, 0x7a5cc8, 0x1d2a44];
@@ -92,14 +146,8 @@
 
   function buildCastle(W, C, T, bb) {
     // 석촌호수 서호 위 매직아일랜드: 인공섬과 성, 자이로드롭
-    let best = null;
-    for (let dx = -90; dx <= 90; dx += 10) for (let dz = -90; dz <= 90; dz += 10) {
-      const x = 10790 + dx, z = 6335 + dz; let ok = true;
-      for (const [ax, az] of [[-34, -26], [34, -26], [-34, 26], [34, 26], [0, 0]]) if (!C.isWater(x + ax, z + az)) ok = false;
-      if (ok) { const d = hyp(dx, dz); if (!best || d < best.d) best = { x, z, d }; }
-    }
-    if (!best) { console.warn('magic island: no lake spot'); return; }
-    const X = best.x, Z = best.z, y0 = C.terrainY(X, Z), top = y0 + 0.9;
+    const cp = planCastle(); if (!cp) { console.warn('magic island: no lake spot'); return; }
+    const X = cp.X, Z = cp.Z, y0 = cp.y0, top = cp.top, bd = cp.bd;
     const g = W.chunk(X, Z, 'street');
     g.solid(0xcfc7b8); g.box(X - 36, y0 - 4, Z - 28, X + 36, top, Z + 28);
     g.solid(0xa89f90); g.box(X - 36.4, y0 - 4, Z - 28.4, X + 36.4, top - 0.1, Z - 28); g.box(X - 36.4, y0 - 4, Z + 28, X + 36.4, top - 0.1, Z + 28.4); g.box(X - 36.4, y0 - 4, Z - 28, X - 36, top - 0.1, Z + 28); g.box(X + 36, y0 - 4, Z - 28, X + 36.4, top - 0.1, Z + 28);
@@ -107,18 +155,24 @@
     const PK = SG.parking, WS = { cx: 0, cz: 0, fx: 0, fz: 1, rx: -1, rz: 0, y: 0 };
     const floor = (x0, x1, z0, z1, y) => { if (PK) PK.structs.push({ s: WS, x0, x1, z0, z1, surf: [{ lx0: -x1, lx1: -x0, lz0: z0, lz1: z1, y0: y, y1: y }] }); };
     floor(X - 36, X + 36, Z - 28, Z + 28, top);
-    let bd = null;
-    for (const [ax, az, edge] of [[1, 0, 36], [-1, 0, 36], [0, 1, 28], [0, -1, 28]]) {
-      let L = 0; while (L < 140 && C.isWater(X + ax * (edge + L), Z + az * (edge + L))) L += 4;
-      if (L < 140 && (!bd || L < bd.L)) bd = { ax, az, edge, L: L + 6 };
-    }
     if (bd) {
       const hx = bd.az ? 3.2 : 0, hz = bd.ax ? 3.2 : 0;
-      const bx0 = Math.min(X + bd.ax * bd.edge, X + bd.ax * (bd.edge + bd.L)) - hx, bx1 = Math.max(X + bd.ax * bd.edge, X + bd.ax * (bd.edge + bd.L)) + hx;
-      const bz0 = Math.min(Z + bd.az * bd.edge, Z + bd.az * (bd.edge + bd.L)) - hz, bz1 = Math.max(Z + bd.az * bd.edge, Z + bd.az * (bd.edge + bd.L)) + hz;
+      const ex = X + bd.ax * (bd.edge + bd.L), ez = Z + bd.az * (bd.edge + bd.L);
+      const bx0 = Math.min(X + bd.ax * bd.edge, ex) - hx, bx1 = Math.max(X + bd.ax * bd.edge, ex) + hx;
+      const bz0 = Math.min(Z + bd.az * bd.edge, ez) - hz, bz1 = Math.max(Z + bd.az * bd.edge, ez) + hz;
       g.solid(0xb9ae9b); g.box(bx0, top - 0.5, bz0, bx1, top, bz1); g.solid(0x8f8574);
       if (bd.ax) { g.box(bx0, top, bz0, bx1, top + 1.0, bz0 + 0.3); g.box(bx0, top, bz1 - 0.3, bx1, top + 1.0, bz1); } else { g.box(bx0, top, bz0, bx0 + 0.3, top + 1.0, bz1); g.box(bx1 - 0.3, top, bz0, bx1, top + 1.0, bz1); }
+      // 교각과 끝단 받침: 상판 아래 지형이 낮으면 땅까지 기둥을 내려 공중에 뜨지 않게 한다
+      const n = Math.ceil(bd.L / 3) + Math.ceil(bd.edge ? 1 : 0);
+      for (let d = bd.edge; d <= bd.edge + bd.L + 0.01; d += 3) {
+        const px = X + bd.ax * d, pz = Z + bd.az * d, t = C.terrainY(px, pz);
+        const last = d + 3 > bd.edge + bd.L + 0.01, pier = last || Math.round((d - bd.edge) / 3) % 3 === 0;
+        if (!pier || t > top - 0.5) continue;
+        const wx = bd.az ? 3.2 : 1.4, wz = bd.ax ? 3.2 : 1.4;
+        g.solid(0x9d9482); g.box(px - wx, Math.min(t, y0) - 3, pz - wz, px + wx, top - 0.5, pz + wz);
+      }
       floor(bx0, bx1, bz0, bz1, top);
+      cp.end = { x: ex, z: ez, terr: C.terrainY(ex, ez), top };
     }
     const wall = 0xf4e1e8, wall2 = 0xf9eef2, roofC = 0x4f86d9;
     const pyr = (cx, cz, half, y, steps, h, col) => { g.solid(col); for (let i = 0; i < steps; i++) { const k = half * (1 - i / steps); g.box(cx - k, y + i * h, cz - k, cx + k, y + (i + 1) * h, cz + k); } };

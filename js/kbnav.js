@@ -50,7 +50,24 @@
     const a = active(); if (!a) return;
     const tag = document.activeElement && document.activeElement.tagName;
     const typing = tag === 'INPUT' || tag === 'TEXTAREA';
-    if (typing) { if (e.code === 'ArrowDown' || e.code === 'Enter') { document.activeElement.blur(); e.preventDefault(); e.stopImmediatePropagation(); } return; }
+    if (typing) {
+      const inp = document.activeElement, c0 = e.code;
+      if (inp.id === 'mapsearch') {                       // 검색창: ↑↓로 결과 선택, Enter로 고르기, ←→는 글자 사이 이동
+        const items = [...document.querySelectorAll('#maplistbody .mitem')].filter(vis);
+        if (c0 === 'ArrowDown' || c0 === 'ArrowUp') {
+          if (items.length) { let i = items.indexOf(cur); i = i < 0 ? 0 : (i + (c0 === 'ArrowDown' ? 1 : items.length - 1)) % items.length; fresh = false; mark(items[i]); sound(); }
+          e.preventDefault(); e.stopImmediatePropagation(); return;
+        }
+        if (c0 === 'Enter' || c0 === 'NumpadEnter') {
+          const t = cur && cur.classList.contains('mitem') && items.includes(cur) ? cur : items[0];
+          if (t) { sound(); t.click(); } inp.blur(); e.preventDefault(); e.stopImmediatePropagation(); return;
+        }
+        if (c0 !== 'ArrowLeft' && c0 !== 'ArrowRight' && c0 !== 'Escape' && c0 !== 'Home' && c0 !== 'End') fresh = true;   // 글자를 바꾸면 선택을 첫 결과로
+        return;
+      }
+      if (c0 === 'ArrowDown' || c0 === 'Enter') { inp.blur(); e.preventDefault(); e.stopImmediatePropagation(); }
+      return;
+    }
     const L = ensure(a), c = e.code, H = SG.hud; if (KEYS[c] || c === 'Enter' || c === 'Space') fresh = false;
     if (a.s.id === 'map') {                              // 지도: WASD 이동, Q/E 확대·축소, X = 화면 중심을 목적지로, / = 검색
       const pan = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] }[c];
