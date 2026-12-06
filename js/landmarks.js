@@ -156,23 +156,24 @@
     const floor = (x0, x1, z0, z1, y) => { if (PK) PK.structs.push({ s: WS, x0, x1, z0, z1, surf: [{ lx0: -x1, lx1: -x0, lz0: z0, lz1: z1, y0: y, y1: y }] }); };
     floor(X - 36, X + 36, Z - 28, Z + 28, top);
     if (bd) {
-      const hx = bd.az ? 3.2 : 0, hz = bd.ax ? 3.2 : 0;
-      const ex = X + bd.ax * (bd.edge + bd.L), ez = Z + bd.az * (bd.edge + bd.L);
-      const bx0 = Math.min(X + bd.ax * bd.edge, ex) - hx, bx1 = Math.max(X + bd.ax * bd.edge, ex) + hx;
-      const bz0 = Math.min(Z + bd.az * bd.edge, ez) - hz, bz1 = Math.max(Z + bd.az * bd.edge, ez) + hz;
-      g.solid(0xb9ae9b); g.box(bx0, top - 0.5, bz0, bx1, top, bz1); g.solid(0x8f8574);
-      if (bd.ax) { g.box(bx0, top, bz0, bx1, top + 1.0, bz0 + 0.3); g.box(bx0, top, bz1 - 0.3, bx1, top + 1.0, bz1); } else { g.box(bx0, top, bz0, bx0 + 0.3, top + 1.0, bz1); g.box(bx1 - 0.3, top, bz0, bx1, top + 1.0, bz1); }
-      // 교각과 끝단 받침: 상판 아래 지형이 낮으면 땅까지 기둥을 내려 공중에 뜨지 않게 한다
-      const n = Math.ceil(bd.L / 3) + Math.ceil(bd.edge ? 1 : 0);
-      for (let d = bd.edge; d <= bd.edge + bd.L + 0.01; d += 3) {
-        const px = X + bd.ax * d, pz = Z + bd.az * d, t = C.terrainY(px, pz);
-        const last = d + 3 > bd.edge + bd.L + 0.01, pier = last || Math.round((d - bd.edge) / 3) % 3 === 0;
-        if (!pier || t > top - 0.5) continue;
-        const wx = bd.az ? 3.2 : 1.4, wz = bd.ax ? 3.2 : 1.4;
-        g.solid(0x9d9482); g.box(px - wx, Math.min(t, y0) - 3, pz - wz, px + wx, top - 0.5, pz + wz);
+      // 다리: 섬 상판 높이에서 육지 쪽 지면 높이까지 완만히 내려와 끝이 땅에 딱 붙는다(3 m 마디마다 높이를 맞춘다)
+      const hx = bd.az ? 3.2 : 0, hz = bd.ax ? 3.2 : 0, ex = X + bd.ax * (bd.edge + bd.L), ez = Z + bd.az * (bd.edge + bd.L);
+      const tEnd = Math.max(C.terrainY(ex, ez), C.terrainY(ex + bd.ax * 6, ez + bd.az * 6)), yEnd = Math.min(top, tEnd + 0.06);
+      const nseg = Math.ceil(bd.L / 3), SEG = bd.L / nseg;
+      for (let i = 0; i < nseg; i++) {
+        const d0 = bd.edge + i * SEG, d1 = d0 + SEG, u = (i + 0.5) / nseg, yy = top + (yEnd - top) * u;
+        const x0 = X + bd.ax * d0, z0 = Z + bd.az * d0, x1 = X + bd.ax * d1, z1 = Z + bd.az * d1;
+        const sx0 = Math.min(x0, x1) - hx, sx1 = Math.max(x0, x1) + hx, sz0 = Math.min(z0, z1) - hz, sz1 = Math.max(z0, z1) + hz;
+        g.solid(0xb9ae9b); g.box(sx0, yy - 0.5, sz0, sx1, yy, sz1); g.solid(0x8f8574);
+        if (bd.ax) { g.box(sx0, yy, sz0, sx1, yy + 1.0, sz0 + 0.3); g.box(sx0, yy, sz1 - 0.3, sx1, yy + 1.0, sz1); } else { g.box(sx0, yy, sz0, sx0 + 0.3, yy + 1.0, sz1); g.box(sx1 - 0.3, yy, sz0, sx1, yy + 1.0, sz1); }
+        floor(sx0, sx1, sz0, sz1, yy);
+        const t = C.terrainY((x0 + x1) / 2, (z0 + z1) / 2);
+        if (t < yy - 0.6 && (i % 3 === 1 || i === nseg - 1)) {                        // 교각: 상판 아래가 비는 곳만 땅까지 내린다
+          const wx = bd.az ? 3.2 : 1.4, wz = bd.ax ? 3.2 : 1.4, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+          g.solid(0x9d9482); g.box(cx - wx, Math.min(t, y0) - 3, cz - wz, cx + wx, yy - 0.5, cz + wz);
+        }
       }
-      floor(bx0, bx1, bz0, bz1, top);
-      cp.end = { x: ex, z: ez, terr: C.terrainY(ex, ez), top };
+      cp.end = { x: ex, z: ez, terr: tEnd, top, yEnd };
     }
     const wall = 0xf4e1e8, wall2 = 0xf9eef2, roofC = 0x4f86d9;
     const pyr = (cx, cz, half, y, steps, h, col) => { g.solid(col); for (let i = 0; i < steps; i++) { const k = half * (1 - i / steps); g.box(cx - k, y + i * h, cz - k, cx + k, y + (i + 1) * h, cz + k); } };
