@@ -263,7 +263,7 @@
     if (Po.heli && Po.heli.x > MAPX - 60) Po.heli.x = MAPX - 60;
   }
 
-  Ci.init = function () { Pl = SG.player; H = SG.hud; I = SG.input; M = SG.missions; Po = SG.police; Cb = SG.combat; Ec = SG.economy; load(); M.blips = M.blips || []; };
+  Ci.init = function () { Pl = SG.player; H = SG.hud; I = SG.input; M = SG.missions; Po = SG.police; Cb = SG.combat; Ec = SG.economy; load(); M.blips = M.blips || []; if (M.pois) M.pois.push({ t: 'circuit', x: MAPX - 70, z: GZ }); };
 
   let acc = 0;
   Ci.update = function (dt, last) {
