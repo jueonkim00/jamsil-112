@@ -324,6 +324,19 @@
         s.zone = { x: c.px, z: c.pz }; Ec[type] = s;
       }
     }
+    // 길가 ATM 추가: 기존 시설과 130m 이상 떨어진 곳에, 가까운 순서로 8대
+    const placedA = used.slice(); let extraA = 0;
+    for (const c of cand) {
+      if (extraA >= 8) break;
+      if (placedA.some(u => hyp(u[0] - c.px, u[1] - c.pz) < 130)) continue;
+      const nxr = -c.s.dz, nzr = c.s.dx; let site = null;
+      for (const sd of [1, -1]) { const x = c.px + nxr * 6.8 * sd, z = c.pz + nzr * 6.8 * sd; if (!blocked(x, z, 1.2)) { site = { x, z, nx: -nxr * sd, nz: -nzr * sd }; break; } }
+      if (!site) continue;
+      placedA.push([c.px, c.pz]); extraA++;
+      const y = C.groundY(site.x, site.z), s = frame(site.x, site.z, site.nx, site.nz, y); s.type = 'atm'; s.road = { x: c.px, z: c.pz };
+      const g = W.chunk(site.x, site.z, 'street'); g.solid(0x2c3036); box(g, s, -0.55, 0.0, -0.45, 0.55, 2.1, 0.45); g.solid(0x4fe0a0); box(g, s, -0.4, 1.35, 0.45, 0.4, 1.75, 0.49);
+      sign(g, s, SIGNS.atm, 0, 2.15, 0.5, 1.1, 0.4); Ec.atms.push({ x: site.x, z: site.z, y, s });
+    }
   }
   Ec.pre = function () {
     if (!C.segments || !T.plain) return;
