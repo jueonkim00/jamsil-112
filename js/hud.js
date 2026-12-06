@@ -376,6 +376,10 @@
     if (!keep && menu === m) H.closeMenu(); else if (menu === m) renderMenu();
   }
   H.destinations = destinations;
+  // 키보드로 지도 조작: 이동·확대·중심 지점 얻기
+  H.mapPan = (ux, uz) => { const v = mapLayout(); atlas.x += ux * v.sw * 0.08; atlas.z += uz * v.sh * 0.08; boundMap(); if (H.mapOpen) drawBig(SG.player); };
+  H.mapZoom = f => zoomMap(f);
+  H.mapCenterWorld = () => ({ x: atlas.x / MS + MX0, z: atlas.z / MS + MZ0 });
   H.mapFocus = (x, z, zoom) => { atlas.zoom = zoom || 3.2; atlas.x = mX(x); atlas.z = mZ(z); boundMap(); if (H.mapOpen) drawBig(SG.player); };
   H.toggleMap = function (on) {
     H.mapOpen = on === undefined ? !H.mapOpen : on; el.bigmap.classList.toggle('show', H.mapOpen);
@@ -390,7 +394,8 @@
   };
 
   // ---------- 지도 아이콘 ----------
-  const BL = { circuit: ['#ffd25a', 'F1'], gateprint:['#cea377','탁'], bus:['#77cba6','버'], fountain:['#82e4d8','물'], postcard:['#ffca91','엽'], depot: ['#ffd21f', '배'], taxi: ['#ff8a1f', '택'], race: ['#ff5a9e', '경'], market: ['#8cddaa', '장'], hotteok:['#e6aa66','호'], soundwalk:['#74ddcb','♪'], station: ['#f4f6fb', '역'], store: ['#8f7bff', '편'], home: ['#3fe0b5', '집'], cable: ['#ff6a5a', '케'], dealer: ['#e9a13a', '차'], mycar: ['#3fe0b5', '내'] };
+  const BL = { circuit: ['#ffd25a', 'F1'], gateprint:['#cea377','탁'], bus:['#77cba6','버'], fountain:['#82e4d8','물'], postcard:['#ffca91','엽'], depot: ['#ffd21f', '배'], taxi: ['#ff8a1f', '택'], race: ['#ff5a9e', '경'], market: ['#8cddaa', '장'], hotteok:['#e6aa66','호'], soundwalk:['#74ddcb','♪'], station: ['#f4f6fb', '역'], store: ['#8f7bff', '편'], home: ['#3fe0b5', '집'], cable: ['#ff6a5a', '케'], dealer: ['#e9a13a', '차'], mycar: ['#3fe0b5', '내'], hosp: ['#2fb67c', '+'], pstn: ['#2f6fe4', '112'], fire: ['#e5484d', '119'], atm: ['#1d9a6c', 'A'], garage: ['#7a5cff', '정'], fence: ['#35506b', '매'], prison: ['#7b8494', '감'] };
+  H.mapPois = [];   // 경제·법 시설(병원·경찰서·ATM·카센터·매입소·교도소 등) 지도 아이콘
   function icon(x, px, py, b, big) {
     const t = b.t;
     if (t === 'dest' || t === 'parcel') {
@@ -434,6 +439,7 @@
     };
     if (Ms) {
       const ps = Ms.pois; if (ps) for (let i = 0; i < ps.length; i++) { const b = ps[i]; if (b.hide || Math.abs(b.x - px) > R || Math.abs(b.z - pz) > R) continue; const p = put(b.x, b.z, false); if (p) icon(x, p[0], p[1], b, false); }
+      for (const b of H.mapPois) { if (b.hide || Math.abs(b.x - px) > R || Math.abs(b.z - pz) > R) continue; const p = put(b.x, b.z, false); if (p) icon(x, p[0], p[1], b, false); }
       const bl = Ms.blips; if (bl) for (let i = 0; i < bl.length; i++) { const b = bl[i], p = put(b.x, b.z, b.edge !== false); if (p) icon(x, p[0], p[1], b, false); }
       if (Ms.way) {
         const next=Ms.gpsGuide?.icon?Ms.gpsGuide:Ms.way,p=put(next.x,next.z,true);
@@ -487,6 +493,7 @@
     drawLabels(false);
     if (Ms) {
       if (Ms.pois) for (const b of Ms.pois) { if (b.hide || (atlas.zoom < 1.6 && ['store','station','home'].includes(b.t))) continue; icon(x, PX(b.x), PZ(b.z), b, true); }
+      for (const b of H.mapPois) { if (b.hide || (atlas.zoom < 2.2 && b.t === 'atm') || (atlas.zoom < 1.2 && b.t === 'home')) continue; icon(x, PX(b.x), PZ(b.z), b, true); }
       if (Ms.blips) for (const b of Ms.blips) icon(x, PX(b.x), PZ(b.z), b, true);
       if (Ms.way) icon(x, PX(Ms.way.x), PZ(Ms.way.z), { t: 'way' }, true);
       else if (SG.economy && SG.economy.picked) icon(x, PX(SG.economy.picked.x), PZ(SG.economy.picked.z), { t: 'way' }, true);

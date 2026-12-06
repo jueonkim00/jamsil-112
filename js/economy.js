@@ -267,6 +267,45 @@
       buildSwat(f.s, f.c, '경찰특공대'); return;
     }
   }
+  // ---------- 카센터 · 중고차 매입소: 차를 몰고 들어가는 실내 정비소 ----------
+  const BAY = { x: 3.5, z0: -3.3, z1: 2.9 };   // 차가 서야 하는 영역 (로컬 좌표)
+  function inBay(s, x, z) {
+    const dx = x - s.cx, dz = z - s.cz, lx = dx * s.rx + dz * s.rz, lz = dx * s.fx + dz * s.fz;
+    return Math.abs(lx) < BAY.x && lz > BAY.z0 && lz < BAY.z1;
+  }
+  function buildBay(type, s, site, c) {
+    const garage = type === 'garage', rec = garage ? SIGNS.garage : SIGNS.fence, g = W.chunk(site.x, site.z, 'street');
+    const wall = garage ? 0xd7dde3 : 0xcdb98a, trim = garage ? 0xd32f2f : 0x35506b, W0 = 4.6, ZB = -4.2, ZF = 3.4, H0 = 4.3;
+    const col = (x0, z0, x1, z1, y0, y1) => { const a = wp(s, x0, z0), b = wp(s, x1, z1); C.addBox(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), s.y + y0, s.y + y1); };
+    g.solid(0x7d838b); box(g, s, -W0, -0.05, ZB, W0, 0.1, ZF);                       // 바닥
+    g.solid(0x8d939a); box(g, s, -3.2, -0.05, ZF, 3.2, 0.08, 14.4);                   // 진입로
+    g.solid(0xf2c12e); box(g, s, -3.2, 0.08, ZF + 0.6, -3.05, 0.1, 14.0); box(g, s, 3.05, 0.08, ZF + 0.6, 3.2, 0.1, 14.0);
+    g.solid(wall); box(g, s, -W0, 0.1, ZB, W0, H0, ZB + 0.25, 63); box(g, s, -W0, 0.1, ZB, -W0 + 0.25, H0, ZF, 63); box(g, s, W0 - 0.25, 0.1, ZB, W0, H0, ZF, 63);   // 뒷벽·옆벽
+    g.solid(trim); box(g, s, -W0 - 0.2, H0, ZB - 0.2, W0 + 0.2, H0 + 0.35, ZF + 0.25, 63);   // 지붕
+    g.solid(0x2f343b); box(g, s, -W0, 3.35, ZF - 0.2, W0, H0, ZF, 63);                       // 입구 상인방 (셔터 말아 올림)
+    g.solid(trim); box(g, s, -W0, 0.1, ZF - 0.2, -W0 + 0.35, 3.35, ZF, 63); box(g, s, W0 - 0.35, 0.1, ZF - 0.2, W0, 3.35, ZF, 63);   // 입구 기둥
+    g.solid(0xfff4cf); box(g, s, -2.6, H0 - 0.08, -2.4, -0.6, H0, -2.0, 63); box(g, s, 0.6, H0 - 0.08, -2.4, 2.6, H0, -2.0, 63);   // 형광등
+    g.solid(0xfff4cf); box(g, s, -2.6, H0 - 0.08, 0.6, -0.6, H0, 1.0, 63); box(g, s, 0.6, H0 - 0.08, 0.6, 2.6, H0, 1.0, 63);
+    if (garage) {
+      g.solid(0x3b4047); box(g, s, -1.9, 0.1, -3.0, -1.6, 3.2, -2.7); box(g, s, 1.6, 0.1, -3.0, 1.9, 3.2, -2.7);                     // 리프트 기둥
+      g.solid(0xf2c12e); box(g, s, -1.95, 0.1, -3.05, -1.55, 0.35, -2.65); box(g, s, 1.55, 0.1, -3.05, 1.95, 0.35, -2.65);
+      g.solid(0x5b636d); box(g, s, -3.9, 0.1, -3.9, -2.4, 1.1, -2.9); g.solid(0xd32f2f); box(g, s, -3.9, 1.1, -3.9, -2.4, 1.2, -2.9);   // 공구함
+      g.solid(0x20242a); box(g, s, 2.9, 0.1, -3.7, 3.9, 0.45, -2.9); box(g, s, 2.9, 0.45, -3.7, 3.9, 0.8, -2.9); box(g, s, 3.0, 0.8, -3.6, 3.8, 1.15, -3.0);   // 타이어 더미
+      g.solid(0xf4f4f4); box(g, s, -W0 + 0.25, 2.3, -1.2, -W0 + 0.3, 3.1, 1.0);                                              // 안내판
+    } else {
+      g.solid(0x6e5a44); box(g, s, -4.0, 0.1, -3.9, -1.8, 0.95, -3.0); g.solid(0xcdb98a); box(g, s, -4.05, 0.95, -3.95, -1.75, 1.03, -2.95);   // 접수 책상
+      g.solid(0x20242a); box(g, s, -3.2, 1.03, -3.6, -2.6, 1.55, -3.55);                                                       // 모니터
+      g.solid(0xf2c12e); box(g, s, 2.6, 0.1, -3.9, 4.0, 0.14, -2.6);                                                           // 평가 구역 표시
+      g.solid(0xffffff); box(g, s, -W0 + 0.25, 2.3, -1.6, -W0 + 0.3, 3.2, 1.6);
+    }
+    sign(g, s, rec, 0, 3.55, ZF + 0.04, 7.4, 0.62);                                                                            // 입구 간판 (전면 상인방)
+    col(-W0, ZB, W0, ZB + 0.25, 0, H0); col(-W0, ZB, -W0 + 0.25, ZF, 0, H0); col(W0 - 0.25, ZB, W0, ZF, 0, H0);
+    col(-W0, ZF - 0.2, -W0 + 0.35, ZF, 0, H0); col(W0 - 0.35, ZF - 0.2, W0, ZF, 0, H0);
+    if (garage) { col(-1.9, -3.0, -1.6, -2.7, 0, 3.2); col(1.6, -3.0, 1.9, -2.7, 0, 3.2); }
+    const z = wp(s, 0, -0.2), gt = wp(s, 0, 8);
+    s.zone = { x: z[0], z: z[1] }; s.gate = { x: gt[0], z: gt[1] }; s.road = { x: c.px, z: c.pz }; Ec[type] = s;
+    const a = wp(s, -9, -8), b = wp(s, 9, 14); bb.push([Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])]);
+  }
   function placeStatic() {
     const L = map.landmarks[0], lx = L.p[0], lz = -L.p[1];
     for (const b of map.buildings) { let a = 1e9, c = -1e9, d = 1e9, e = -1e9; for (const p of b.p) { if (p[0] < a) a = p[0]; if (p[0] > c) c = p[0]; if (-p[1] < d) d = -p[1]; if (-p[1] > e) e = -p[1]; } bb.push([a, c, d, e]); }
@@ -286,11 +325,11 @@
     for (const c of cand) {
       if (pi >= plan.length) break;
       if (used.some(u => hyp(u[0] - c.px, u[1] - c.pz) < 230)) continue;
-      const type = plan[pi], nxr = -c.s.dz, nzr = c.s.dx, off = type === 'atm' ? 6.8 : (type === 'store' ? 12.5 : type === 'home' ? 13.5 : 14.5);
+      const type = plan[pi], nxr = -c.s.dz, nzr = c.s.dx, off = type === 'atm' ? 6.8 : (type === 'store' ? 12.5 : type === 'home' ? 13.5 : 18);
       let site = null;
       for (const sd of [1, -1]) {
         const x = c.px + nxr * off * sd, z = c.pz + nzr * off * sd;
-        if (!blocked(x, z, type === 'atm' ? 1.2 : 5.2)) { site = { x, z, nx: -nxr * sd, nz: -nzr * sd }; break; }
+        if (!blocked(x, z, type === 'atm' ? 1.2 : (type === 'garage' || type === 'fence') ? 8 : 5.2)) { site = { x, z, nx: -nxr * sd, nz: -nzr * sd }; break; }
       }
       if (!site) continue;
       used.push([c.px, c.pz]); pi++;
@@ -317,12 +356,7 @@
         const g = W.chunk(site.x, site.z, 'street'); g.solid(0x2c3036); box(g, s, -0.55, 0.0, -0.45, 0.55, 2.1, 0.45); g.solid(0x4fe0a0); box(g, s, -0.4, 1.35, 0.45, 0.4, 1.75, 0.49);
         sign(g, s, SIGNS.atm, 0, 2.15, 0.5, 1.1, 0.4); Ec.atms.push({ x: site.x, z: site.z, y, s });
       } else {
-        const rec = type === 'garage' ? SIGNS.garage : SIGNS.fence, g = W.chunk(site.x, site.z, 'street');
-        g.solid(0x8d939a); box(g, s, -4.2, -0.05, -3.2, 4.2, 0.1, 3.0);
-        g.solid(type === 'garage' ? 0xd7dde3 : 0xcdb98a); box(g, s, -4.1, 0.1, -3.2, 4.1, 4.2, -3.0); box(g, s, -4.2, 0.1, -3.2, -4.0, 4.2, 3.0); box(g, s, 4.0, 0.1, -3.2, 4.2, 4.2, 3.0);
-        g.solid(type === 'garage' ? 0xd32f2f : 0x35506b); box(g, s, -4.4, 4.2, -3.4, 4.4, 4.5, 3.2);
-        sign(g, s, rec, 0, 3.4, 3.24, 7.4, 0.95);
-        s.zone = { x: c.px, z: c.pz }; Ec[type] = s;
+        buildBay(type, s, site, c);
       }
     }
     // 길가 ATM 추가: 기존 시설과 130m 이상 떨어진 곳에, 가까운 순서로 8대
@@ -355,12 +389,23 @@
   };
 
   // ---------- 초기화·훅 ----------
+  function registerMapPois() {   // 지도(M)·미니맵 아이콘: 건물 전부
+    const L = H.mapPois; if (!L) return; L.length = 0;
+    for (const d of Ec.depots) L.push({ t: d.kind === 'ems' ? (d === Ec.hospital ? 'hosp' : 'fire') : 'pstn', x: d.door.x, z: d.door.z });
+    for (const s of Ec.stores) { const p = wp(s, 0, 3.4); L.push({ t: 'store', x: p[0], z: p[1] }); }
+    for (const a of Ec.atms) L.push({ t: 'atm', x: a.x, z: a.z });
+    for (const h of Ec.homes) L.push({ t: 'home', x: h.door.x, z: h.door.z, own: h });
+    if (Ec.garage) L.push({ t: 'garage', x: Ec.garage.gate.x, z: Ec.garage.gate.z });
+    if (Ec.fence) L.push({ t: 'fence', x: Ec.fence.gate.x, z: Ec.fence.gate.z });
+    const pd = SG.prison && SG.prison.door && SG.prison.door(); if (pd) L.push({ t: 'prison', x: pd.x, z: pd.z });
+  }
+  Ec.registerMapPois = registerMapPois;
   Ec.init = function () {
     Pl = SG.player; H = SG.hud; I = SG.input; M = SG.missions; Po = SG.police; Cb = SG.combat; P = SG.people;
     M.bank = 0;
     M.hasSave = Ec.hasSave;
     M.begin = cont => {
-      Ec.started = true;
+      Ec.started = true; registerMapPois();
       if (cont) Ec.load(); else { Ec.bank = 0; Ec.pts = 0; Ec.irr = false; Ec.pos = null; Ec.owned = {}; }
       const p = Ec.pos, pv = Ec.posVeh; Ec.pos = Ec.posVeh = null;
       if (cont && p && isFinite(p.x) && isFinite(p.z)) Pl.teleport(p.x, p.z, p.yaw || 0, () => {
@@ -403,6 +448,7 @@
     if (Ec.garage) L.push({ g: '차량 서비스', n: '스피드 카센터 (GPS 제거)', x: Ec.garage.zone.x, z: Ec.garage.zone.z });
     for (const d of Ec.depots) L.push({ g: '병원·경찰서', n: d.name + (d === Ec.hospital ? ' (응급실)' : d.kind === 'police' ? (d === Ec.station ? ' (경찰서)' : '') : d.kind === 'swat' ? ' (특공대)' : d === Ec.hospital ? '' : ''), x: d.door.x, z: d.door.z });
     if (Ec.fence) L.push({ g: '차량 서비스', n: '중고차 매입소', x: Ec.fence.zone.x, z: Ec.fence.zone.z });
+    { const pd = SG.prison && SG.prison.door && SG.prison.door(); if (pd) L.push({ g: '병원·경찰서', n: '송파교도소', x: pd.x, z: pd.z }); }
     if (SG.circuit && SG.circuit.facility) L.push(SG.circuit.facility());
     L.forEach((f, i) => { f.id = i; f.d = dist2(f.x, f.z); });
     return L;
@@ -420,6 +466,7 @@
   function badge(f) {
     const b = BADGE[f.g] || BADGE['명소'], i = document.createElement('i'); i.style.background = b[0]; i.textContent = f.g === '병원·경찰서' ? (/병원/.test(f.n) ? '+' : /119/.test(f.n) ? '119' : '112') : b[1];
     if (f.g === '병원·경찰서') i.style.background = /병원/.test(f.n) ? '#2fb67c' : /119/.test(f.n) ? '#e5484d' : '#2f6fe4';
+    if (/교도소/.test(f.n)) { i.textContent = '감'; i.style.background = '#7b8494'; }
     if (f.g === '레저') i.style.color = '#1a1a1a';
     return i;
   }
@@ -621,12 +668,16 @@
           break;
         }
       }
-      if (!Pl.veh && Ec.fence && near(Ec.fence.zone.x, Ec.fence.zone.z, 9)) tip = '중고차 매입소 · 차를 타고 와서 세워야 해요';
-      if (!Pl.veh && Ec.garage && near(Ec.garage.zone.x, Ec.garage.zone.z, 9)) tip = '스피드 카센터 · 차를 타고 와서 세워야 해요';
-      if (!Pl.veh) { /* 도보 안내 위에서 처리 */ } else if (Math.abs(v.spd) < 3) {
-        const gz = Ec.garage && Ec.garage.zone, fz = Ec.fence && Ec.fence.zone;
-        if (gz && near(gz.x, gz.z, 7)) { tip = 'E · 카센터 입고 · GPS 제거·도색·수배 정보 초기화 ' + won(GARAGE_FEE); act = garageIn; }
-        else if (fz && near(fz.x, fz.z, 7)) { tip = 'E · ' + (v.stolen ? '장물 판매 ' : '중고차 매각 ') + won(price(v)) + (v.stolen && v.gps ? ' (GPS 제거 필요)' : ''); act = fenceSell; }
+      for (const [s, nm] of [[Ec.fence, '중고차 매입소'], [Ec.garage, '스피드 카센터']]) {
+        if (!s || !near(s.gate.x, s.gate.z, 22)) continue;
+        if (!Pl.veh) tip = nm + ' · 차를 타고 건물 안으로 들어와야 해요';
+        else if (!inBay(s, Pl.veh.x, Pl.veh.z)) tip = nm + ' · 차를 건물 안으로 몰고 들어가세요';
+        else if (Math.abs(Pl.veh.spd) >= 3) tip = nm + ' · 천천히 세워 주세요';
+      }
+      if (Pl.veh && Math.abs(Pl.veh.spd) < 3) {
+        const v = Pl.veh;
+        if (Ec.garage && inBay(Ec.garage, v.x, v.z)) { tip = 'E · 카센터 입고 · GPS 제거·도색·수배 정보 초기화 ' + won(GARAGE_FEE); act = garageIn; }
+        else if (Ec.fence && inBay(Ec.fence, v.x, v.z)) { tip = 'E · ' + (v.stolen ? '장물 판매 ' : '중고차 매각 ') + won(price(v)) + (v.stolen && v.gps ? ' (GPS 제거 필요)' : ''); act = fenceSell; }
       }
     }
     if (tip && H && !(Ec.stores.some(s => s.rob))) H.tip(tip, 0.15);
@@ -658,7 +709,7 @@
     if (SG.app.state !== 'play' || !Pl) return;
     const cam = G.cam, t = SG.app.t, b = 0.25 + 0.1 * Math.sin(t * 4);
     const zones = [[Ec.garage, 255, 90, 90], [Ec.fence, 255, 214, 90]];
-    for (const [s, r, g, bl] of zones) if (s && s.zone && hyp(s.zone.x - cam.x, s.zone.z - cam.z) < 160) G.glow(s.zone.x, C.groundY(s.zone.x, s.zone.z) + 0.4, s.zone.z, 3.2 + b, r, g, bl, 2);
+    for (const [s, r, g, bl] of zones) if (s && s.zone && hyp(s.zone.x - cam.x, s.zone.z - cam.z) < 160) { G.glow(s.zone.x, s.y + 0.3, s.zone.z, 3.2 + b, r, g, bl, 2); G.glow(s.zone.x, s.y + 3.9, s.zone.z, 6, 255, 244, 207, 2); G.glow(s.gate.x, s.y + 1.2, s.gate.z, 2.4 + b, r, g, bl, 2); }
     for (const h of Ec.homes) if (hyp(h.door.x - cam.x, h.door.z - cam.z) < 200) G.glow(h.door.x, h.y + 1.2, h.door.z, 2.2 + b, Ec.owned[h.hi] ? 90 : 255, Ec.owned[h.hi] ? 200 : 214, Ec.owned[h.hi] ? 255 : 90, 2);
     for (const d of Ec.depots) if (hyp(d.x - cam.x, d.z - cam.z) < 320) { const r = d.kind === 'ems' || d.kind === 'swat'; G.glow(d.door.x, d.y + 3.4, d.door.z, 3.2 + b, r ? 255 : 80, d.kind === 'swat' ? 120 : r ? 70 : 130, d.kind === 'swat' ? 40 : r ? 70 : 255, 2); G.glow(d.gate.x, d.y + 2.4, d.gate.z, 2 + b, 255, 214, 90, 2); }
     for (const a of Ec.atms) if (hyp(a.x - cam.x, a.z - cam.z) < 260) G.glow(a.x, a.y + 2.2, a.z, 2.6 + b * 2, 90, 255, 170, 2);

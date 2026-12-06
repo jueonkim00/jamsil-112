@@ -132,6 +132,7 @@
       build(S); Pr.ready = true;
     } catch (e) { console.error('prison', e); }
   };
+  Pr.door = () => { if (!Pr.ready || !S) return null; const q = kit.wp(S, 0, Z1 + 3.4); return { x: q[0], z: q[1] }; };
   Pr.init = function () {
     Pl = SG.player; H = SG.hud; E = SG.env;
     const d = document.createElement('div'); d.id = 'prisonhud'; d.innerHTML = '<div class="pbar t"></div><div class="pbar b"></div><div class="pbox"><small id="pphase"></small><strong id="ptitle"></strong><em id="psub"></em><div class="ptrack"><i id="pfill"></i></div></div>';
