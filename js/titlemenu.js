@@ -13,18 +13,21 @@
       return;
     }
     const p = el('div', 'tpanel');
-    if (mode === 'confirm') { p.innerHTML = '<h3>새 게임</h3><div>저장된 진행도(위치, 현금, 은행, 전과, 범죄 프로필)가 지워지고 처음부터 시작해요. 되돌릴 수 없어요.</div>'; const y = el('div', 'ti2', '지우고 새로 시작'); y.style.marginTop = '12px'; y.onclick = () => { if (SG.economy) SG.economy.reset(); mode = 'main'; sel = 0; render(); play(); }; p.appendChild(y); }
+    if (mode === 'confirm') { p.innerHTML = '<h3>새 게임</h3><div>저장된 진행도(위치, 현금, 은행, 전과, 범죄 프로필)가 지워지고 처음부터 시작해요. 되돌릴 수 없어요.</div>'; const y = el('div', 'ti2' + (setSel === 0 ? ' sel' : ''), '지우고 새로 시작'); y.style.marginTop = '12px'; y.onclick = confirmYes; p.appendChild(y); }
     if (mode === 'keys') p.innerHTML = '<h3>조작법</h3>' + KEYS.map(k => '<div><kbd>' + k[0] + '</kbd>' + k[1] + '</div>').join('');
     if (mode === 'set') { p.innerHTML = '<h3>설정</h3>'; const box = el('div', 'srows'); p.appendChild(box); const draw = () => { SG.hud.renderSettings(box); const rows = box.children; if (rows[setSel]) rows[setSel].classList.add('sel'); }; draw(); box._draw = draw; }
     if (mode === 'credit') p.innerHTML = '<h3>크레딧</h3><div>제작: 김주언</div><div>원작: 「빨리빨리 서울」 ep08 · wonjangCoding (wonjangcloud9/ai-game-battle) — 수정·재배포 허락을 받아 만든 포크</div><div>지도: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL</div><div>지형: AWS Terrarium</div><div style="margin-top:8px;color:#aab6c2;font-size:12px">게임 속 인물·판결·수치는 가상입니다. 상호는 실제 이름을 글자로만 사용했으며 해당 업체와 무관합니다.</div>';
-    const back = el('div', 'ti2', '돌아가기'); back.style.marginTop = '10px'; back.onclick = () => { mode = 'main'; render(); };
+    const back = el('div', 'ti2' + (setSel === subCount() - 1 ? ' sel' : ''), '돌아가기'); back.style.marginTop = '10px'; back.onclick = goMain;
     root.appendChild(p); root.appendChild(back);
   }
+  const subCount = () => mode === 'set' ? SG.hud.settings.length + 1 : mode === 'confirm' ? 2 : 1;   // 마지막 칸은 항상 '돌아가기'
+  function goMain() { mode = 'main'; render(); }
+  function confirmYes() { if (SG.economy) SG.economy.reset(); mode = 'main'; sel = 0; render(); play(); }
   function cycle() { const s = SG.hud.settings[setSel]; if (s) SG.hud.cycleSet(s.k); setTimeout(render, s && s.act ? 200 : 0); }
   function act(i) {
     const n = items()[i];
     if (n === '이어하기' || n === '시작하기') return play();
-    mode = { '새로 시작': 'confirm', '조작법': 'keys', '설정': 'set', '크레딧': 'credit' }[n]; render();
+    mode = { '새로 시작': 'confirm', '조작법': 'keys', '설정': 'set', '크레딧': 'credit' }[n]; setSel = 0; render();
   }
   function play() {
     if (loading || !SG.app || SG.app.state !== 'title') return; loading = true;
@@ -39,10 +42,15 @@
       else if (c === 'ArrowUp') { sel = (sel + items().length - 1) % items().length; render(); e.preventDefault(); }
       else if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { act(sel); e.preventDefault(); }
     } else {
-      if (c === 'Escape' || c === 'Backspace') { mode = 'main'; render(); e.preventDefault(); }
-      else if (mode === 'set' && c === 'ArrowDown') { setSel = (setSel + 1) % SG.hud.settings.length; render(); e.preventDefault(); }
-      else if (mode === 'set' && c === 'ArrowUp') { setSel = (setSel + SG.hud.settings.length - 1) % SG.hud.settings.length; render(); e.preventDefault(); }
-      else if (mode === 'set' && (c === 'Enter' || c === 'ArrowRight' || c === 'ArrowLeft' || c === 'Space')) { cycle(); e.preventDefault(); }
+      const n = subCount(), isBack = setSel === n - 1;
+      if (c === 'Escape' || c === 'Backspace') { goMain(); e.preventDefault(); }
+      else if (c === 'ArrowDown') { setSel = (setSel + 1) % n; render(); e.preventDefault(); }
+      else if (c === 'ArrowUp') { setSel = (setSel + n - 1) % n; render(); e.preventDefault(); }
+      else if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') {
+        if (isBack) goMain(); else if (mode === 'confirm') confirmYes(); else if (mode === 'set') cycle();
+        e.preventDefault();
+      }
+      else if (mode === 'set' && !isBack && (c === 'ArrowRight' || c === 'ArrowLeft')) { cycle(); e.preventDefault(); }
     }
   });
 
