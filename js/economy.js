@@ -99,6 +99,61 @@
   }
   function placeHospital() { const f = findSite(HOSP0.x, HOSP0.z, 0, 1800, 17, [27, 33, 40]); if (f) buildHospital(f.s, f.c); }
   function placeStation() { const L = map.landmarks[0], f = findSite(L.p[0], -L.p[1], 380, 1500, 14, [22, 28, 35]); if (f) buildStation(f.s, f.c); }
+
+  // ---------- 출동 거점(경찰서·파출소·병원·119) ----------
+  Ec.depots = [];
+  const okMain = sg => sg.component === C.mainComponent && !sg.tunnel && !sg.road.bridge;
+  function addDepot(kind, name, s, c, o) {
+    const door = wp(s, 0, o.doorLz), gate = o.gate || wp(s, 0, o.doorLz);
+    const d = { kind, name, s, x: s.cx, z: s.cz, y: s.y, road: { x: c.px, z: c.pz }, door: { x: door[0], z: door[1] }, gate: { x: gate[0], z: gate[1] }, bays: o.bays, stock: o.stock, cap: o.stock, cars: [], rt: 0, tower: !!o.tower, icon: o.icon };
+    Ec.depots.push(d); return d;
+  }
+  function tower(g, s, lx0, lz0, lx1, lz1, floors) {   // 주차타워: 층 슬래브·기둥·난간, 차는 앞 게이트로 들어가 보관된다
+    const h = 3.5, cx = (lx0 + lx1) / 2;
+    g.solid(0x2a2d33); box(g, s, lx0 + 0.3, 0.1, lz0 + 0.3, lx1 - 0.3, floors * h, lz0 + 0.7);
+    for (let f = 0; f <= floors; f++) { g.solid(0x8a9099); box(g, s, lx0, f * h, lz0, lx1, f * h + 0.35, lz1); if (f < floors) { g.solid(0xa7adb5); box(g, s, lx0, f * h + 0.35, lz1 - 0.2, lx1, f * h + 1.25, lz1); box(g, s, lx0, f * h + 0.35, lz0, lx0 + 0.2, f * h + 1.25, lz1); box(g, s, lx1 - 0.2, f * h + 0.35, lz0, lx1, f * h + 1.25, lz1); } }
+    g.solid(0xc3c8ce); for (const x of [lx0 + 0.3, cx, lx1 - 0.3]) box(g, s, x - 0.3, 0.1, lz1 - 0.6, x + 0.3, floors * h, lz1 - 0.1);
+    g.solid(0xd9a21b); box(g, s, lx0, floors * h + 0.35, lz0, lx1, floors * h + 0.7, lz1);
+    sign(g, s, SIGNS.tower, cx, (floors - 1) * h + 2.2, lz1 + 0.06, Math.min(8, lx1 - lx0 - 1), 0.95);
+    const a = wp(s, lx0, lz0), b = wp(s, lx1, lz1);
+    C.addBox(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), s.y, s.y + floors * h + 0.7, true);
+    const pad = 12; bb.push([Math.min(a[0], b[0]) - pad, Math.max(a[0], b[0]) + pad, Math.min(a[1], b[1]) - pad, Math.max(a[1], b[1]) + pad]);
+    return wp(s, cx, lz1 + 4);
+  }
+  function laneSpawn(type, px, pz, tx, tz, o) {
+    const rp = C.nearestRoadPoint(px, pz, okMain); if (!rp) return null;
+    for (let k = 0; k < 8; k++) {
+      const sh = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 11, bx = rp.x + rp.dx * sh, bz = rp.z + rp.dz * sh;
+      const sign = rp.seg.oneWay || (tx - bx) * rp.dx + (tz - bz) * rp.dz >= 0 ? 1 : -1, ddx = rp.dx * sign, ddz = rp.dz * sign, off = Math.max(0.9, rp.hw * 0.48);
+      const x = bx - ddz * off, z = bz + ddx * off;
+      if (C.pushOut(x, z, 1.3, rp.y + 0.2, rp.y + 1.9) || V.list.some(q => hyp(q.x - x, q.z - z) < 8)) continue;
+      const v = V.spawn(type, x, z, Math.atan2(ddx, ddz), Object.assign({ ctrl: 'police', y: rp.y }, o));
+      if (!v) continue; v.vx = ddx * 8; v.vz = ddz * 8; v.spd = 8; v.keep = true; return v;
+    }
+    return null;
+  }
+  // 거점에서 차를 꺼낸다: 가까우면 실제 주행, 멀면 경로 중간에서 이어서(남은 시간은 extra 초)
+  Ec.takeUnit = (kind, tx, tz) => {
+    const list = Ec.depots.filter(d => d.kind === kind && d.stock > 0).sort((a, b) => hyp(a.x - tx, a.z - tz) - hyp(b.x - tx, b.z - tz));
+    for (const d of list.slice(0, 3)) {
+      const pts = C.routePoints(d.road.x, d.road.z, tx, tz, undefined, undefined, true) || [];
+      let len = 0; for (let i = 1; i < pts.length; i++) len += hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      if (len < 30) len = hyp(d.road.x - tx, d.road.z - tz) * 1.3;
+      const spd = kind === 'police' ? 20 : 15; let v = null, extra = 0;
+      if (len <= 900) { const k = d.cars.findIndex(c => c && !c.dead); if (k >= 0) { v = d.cars.splice(k, 1)[0]; v.ctrl = 'police'; v.sleep = false; v.keep = true; } }
+      if (!v) {
+        let sx = d.road.x, sz = d.road.z;
+        if (len > 900 && pts.length > 1) { let acc = 0, i = pts.length - 1; for (; i > 0; i--) { acc += hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (acc > 600) break; } sx = pts[i][0]; sz = pts[i][1]; extra = (len - 600) / spd; }
+        v = kind === 'police' ? laneSpawn('police', sx, sz, tx, tz, {}) : laneSpawn('truck', sx, sz, tx, tz, { paint: 0xf6f7f9, amb: true });
+        if (v && kind === 'ems') v.name = '119 구급차';
+      }
+      if (!v) continue;
+      v.siren = true; d.stock--; v.depot = d;
+      return { v, depot: d, extra, len, eta: len / spd };
+    }
+    return null;
+  };
+  Ec.returnUnit = d => { if (d) d.stock = Math.min(d.cap, d.stock + 1); };
   function buildHospital(s, c) {
     const g = W.chunk(s.cx, s.cz, 'street');
     g.solid(0x9ea4ab); box(g, s, -17, -0.05, -13, 17, 0.1, 13.5);
@@ -119,8 +174,8 @@
     C.addBox(Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), s.y, s.y + 22, true);
     const hx0 = Math.min(p0[0], p1[0]) - 17, hx1 = Math.max(p0[0], p1[0]) + 17, hz0 = Math.min(p0[1], p1[1]) - 17, hz1 = Math.max(p0[1], p1[1]) + 17;
     bb.push([hx0, hx1, hz0, hz1]);
-    const door = wp(s, 0, 11);
-    Ec.hospital = { s, x: s.cx, z: s.cz, y: s.y, road: { x: c.px, z: c.pz }, door: { x: door[0], z: door[1] }, name: '서울아산병원', bays: [wp(s, -10, 10.5), wp(s, 10, 10.5)] };
+    const gate = tower(g, s, 19, -9, 31, 3, 4);
+    Ec.hospital = addDepot('ems', '서울아산병원', s, c, { doorLz: 11, gate, bays: [wp(s, -10, 10.5), wp(s, 10, 10.5), wp(s, 13, 10.5)], stock: 4, tower: true });
   }
   function buildStation(s, c) {
     const g = W.chunk(s.cx, s.cz, 'street');
@@ -137,14 +192,57 @@
     const p0 = wp(s, -11, -9), p1 = wp(s, 11, 2);
     C.addBox(Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), s.y, s.y + 11.5, true);
     bb.push([Math.min(p0[0], p1[0]) - 14, Math.max(p0[0], p1[0]) + 14, Math.min(p0[1], p1[1]) - 14, Math.max(p0[1], p1[1]) + 14]);
-    const door = wp(s, 0, 4.4);
-    Ec.station = { s, x: s.cx, z: s.cz, y: s.y, road: { x: c.px, z: c.pz }, door: { x: door[0], z: door[1] }, name: '송파경찰서', bays: [wp(s, -9, 8.5), wp(s, 9, 8.5)] };
+    const gate = tower(g, s, 14, -8, 25, 2, 4);
+    Ec.station = addDepot('police', '송파경찰서', s, c, { doorLz: 4.4, gate, bays: [wp(s, -9, 8.5), wp(s, 9, 8.5), wp(s, 6, 8.5)], stock: 7, tower: true });
+  }
+
+  function buildPost(s, c, name) {   // 파출소: 작은 2층 + 차고
+    const g = W.chunk(s.cx, s.cz, 'street');
+    g.solid(0x8d939a); box(g, s, -9, -0.05, -7, 9, 0.1, 9);
+    g.solid(0xdfe3e8); box(g, s, -6.5, 0.1, -6, 6.5, 6.8, 1);
+    g.solid(0x1c3d7a); box(g, s, -6.8, 6.8, -6.3, 6.8, 7.3, 1.3); box(g, s, -6.6, 4.2, 1, 6.6, 4.8, 1.12);
+    g.solid(0x4a6a96); box(g, s, -5.5, 1.3, 1, -1.5, 3, 1.1); box(g, s, 1.5, 1.3, 1, 5.5, 3, 1.1);
+    g.solid(0x14233f); box(g, s, -1, 0.1, 0.95, 1, 2.6, 1.1);
+    sign(g, s, makeSign('post:' + name, name, '#1c3d7a', '#ffffff', '112 · 경찰'), 0, 5.2, 1.16, 8.6, 1.2);
+    const p0 = wp(s, -6.5, -6), p1 = wp(s, 6.5, 1);
+    C.addBox(Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), s.y, s.y + 7.3, true);
+    bb.push([Math.min(p0[0], p1[0]) - 10, Math.max(p0[0], p1[0]) + 10, Math.min(p0[1], p1[1]) - 10, Math.max(p0[1], p1[1]) + 10]);
+    const gate = wp(s, 0, 6.5);
+    addDepot('police', name, s, c, { doorLz: 3, gate, bays: [wp(s, -4, 5.5), wp(s, 4, 5.5)], stock: 3 });
+  }
+  function buildFire(s, c, name) {   // 119안전센터: 차고 2칸(적색) + 주차타워
+    const g = W.chunk(s.cx, s.cz, 'street');
+    g.solid(0x8d939a); box(g, s, -11, -0.05, -8, 11, 0.1, 10);
+    g.solid(0xe9e6df); box(g, s, -8, 0.1, -7, 8, 7.6, 1);
+    g.solid(0xc62828); box(g, s, -8.3, 7.6, -7.3, 8.3, 8.1, 1.3); box(g, s, -8.1, 4.4, 1, 8.1, 5, 1.12);
+    g.solid(0x4f5a66); box(g, s, -6.5, 0.1, 0.95, -1.5, 4.2, 1.1); box(g, s, 1.5, 0.1, 0.95, 6.5, 4.2, 1.1);
+    sign(g, s, makeSign('fire:' + name, name, '#c62828', '#ffffff', '119 · 구급 · 소방'), 0, 5.5, 1.16, 10, 1.3);
+    const p0 = wp(s, -8, -7), p1 = wp(s, 8, 1);
+    C.addBox(Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), s.y, s.y + 8.1, true);
+    bb.push([Math.min(p0[0], p1[0]) - 10, Math.max(p0[0], p1[0]) + 10, Math.min(p0[1], p1[1]) - 10, Math.max(p0[1], p1[1]) + 10]);
+    const gate = tower(g, s, 12, -6, 22, 1, 3);
+    addDepot('ems', name, s, c, { doorLz: 3, gate, bays: [wp(s, -4, 5.5), wp(s, 4, 5.5)], stock: 3, tower: true });
+  }
+  const signCache = {};
+  function makeSign(key, title, bg, fg, sub) { return signCache[key] || (signCache[key] = T.plain('wide', 'ec_' + key, title, bg, fg, sub)); }
+  function placeNetwork() {   // 파출소·119안전센터를 곳곳에 (플레이어가 많이 오가는 잠실 일대)
+    const L = map.landmarks[0], lx = L.p[0], lz = -L.p[1];
+    const pts = []; for (const [r, a0] of [[950, 0.5], [1300, 2.1], [1000, 3.6], [1350, 5.0], [650, 1.3], [700, 4.3], [1700, 0.2], [1700, 3.0]]) pts.push([lx + Math.sin(a0) * r, lz + Math.cos(a0) * r]);
+    let np = 0, nf = 0;
+    for (const [cx, cz] of pts) {
+      if (np >= 4 && nf >= 3) break;
+      if (Ec.depots.some(d => hyp(d.x - cx, d.z - cz) < 420)) continue;
+      const f = findSite(cx, cz, 0, 380, 13, [20, 26, 33]); if (!f) continue;
+      if (Ec.depots.some(d => hyp(d.x - f.s.cx, d.z - f.s.cz) < 480)) continue;
+      if (np <= nf && np < 4) buildPost(f.s, f.c, '잠실 ' + (++np) + '파출소'); else if (nf < 3) buildFire(f.s, f.c, '119안전센터 ' + (++nf) + '호'); else if (np < 4) buildPost(f.s, f.c, '잠실 ' + (++np) + '파출소');
+    }
   }
   function placeStatic() {
     const L = map.landmarks[0], lx = L.p[0], lz = -L.p[1];
     for (const b of map.buildings) { let a = 1e9, c = -1e9, d = 1e9, e = -1e9; for (const p of b.p) { if (p[0] < a) a = p[0]; if (p[0] > c) c = p[0]; if (-p[1] < d) d = -p[1]; if (-p[1] > e) e = -p[1]; } bb.push([a, c, d, e]); }
     try { placeHospital(); } catch (e) { console.error('hospital', e); }
     try { placeStation(); } catch (e) { console.error('station', e); }
+    try { placeNetwork(); } catch (e) { console.error('network', e); }
     const cand = [];
     for (const s of C.segments) {
       if (s.component !== C.mainComponent || s.road.bridge || s.tunnel || s.road.t === 'trunk' || s.len < 36) continue;
@@ -206,6 +304,7 @@
     SIGNS.er = T.plain('wide', 'ec_er', '응급실', '#b71c1c', '#ffffff', '119 구급차 전용');
     SIGNS.police = T.plain('wide', 'ec_police', '송파경찰서', '#1c3d7a', '#ffffff', '112 · 경찰');
     SIGNS.p112 = T.plain('wide', 'ec_p112', '112 신고', '#0d2147', '#8fb7ff');
+    SIGNS.tower = T.plain('wide', 'ec_tower', 'P 주차타워', '#2b3441', '#ffd25a');
     SIGNS.fence = T.plain('wide', 'ec_fence', '중고차 매입', '#35506b', '#ffe9a8', '현금 즉시 지급');
     for (const b of BRANDS) T.storeBand(b);
     try { placeStatic(); } catch (e) { console.error('economy placeStatic', e); }
@@ -258,8 +357,7 @@
     for (const a of Ec.atms) { const p = [a.x + a.s.fx * 1.4, a.z + a.s.fz * 1.4], st = a.s.brand; L.push({ g: 'ATM', n: 'ATM · ' + (st ? st + ' 옆' : '길가'), x: p[0], z: p[1] }); }
     for (const h of Ec.homes) L.push({ g: '집', n: HOMES[h.hi].name + (Ec.owned[h.hi] ? ' (내 집)' : ' · ' + won(HOMES[h.hi].price)), x: h.door.x, z: h.door.z });
     if (Ec.garage) L.push({ g: '차량 서비스', n: '스피드 카센터 (GPS 제거)', x: Ec.garage.zone.x, z: Ec.garage.zone.z });
-    if (Ec.hospital) L.push({ g: '병원·경찰서', n: Ec.hospital.name + ' (응급실)', x: Ec.hospital.door.x, z: Ec.hospital.door.z });
-    if (Ec.station) L.push({ g: '병원·경찰서', n: Ec.station.name + ' (경찰서)', x: Ec.station.door.x, z: Ec.station.door.z });
+    for (const d of Ec.depots) L.push({ g: '병원·경찰서', n: d.name + (d === Ec.hospital ? ' (응급실)' : d.kind === 'police' ? (d === Ec.station ? ' (경찰서)' : '') : d === Ec.hospital ? '' : ''), x: d.door.x, z: d.door.z });
     if (Ec.fence) L.push({ g: '차량 서비스', n: '중고차 매입소 (장물)', x: Ec.fence.zone.x, z: Ec.fence.zone.z });
     L.forEach((f, i) => { f.id = i; f.d = dist2(f.x, f.z); });
     return L;
@@ -378,21 +476,21 @@
     if (!last) return;
     if (SG.app.state !== 'play' || !Pl || !M) return;
     const t = SG.app.t, modal = H && H.modal();
-    const hs = Ec.hospital;   // 병원 앞 대기 구급차: 가까이 갔을 때만 세운다
-    if (hs && (hs.chkT = (hs.chkT || 0) - dt) <= 0) {
-      hs.chkT = 1.2; const d = hyp(hs.x - Pl.x, hs.z - Pl.z);
-      if (d < 170 && !hs.cars) {
-        hs.cars = []; const yaw = Math.atan2(hs.s.fx, hs.s.fz);
-        for (const b of hs.bays) { const v = V.spawn('truck', b[0], b[1], yaw, { ctrl: 'parked', y: hs.y, paint: 0xf6f7f9, amb: true }); if (v) { v.keep = true; v.name = '119 구급차'; hs.cars.push(v); } }
-      } else if (d > 340 && hs.cars) { for (const v of hs.cars) if (!v.dead) V.remove(v); hs.cars = null; }
-    }
-    const ps = Ec.station;
-    if (ps && (ps.chkT = (ps.chkT || 0) - dt) <= 0) {
-      ps.chkT = 1.4; const d = hyp(ps.x - Pl.x, ps.z - Pl.z);
-      if (d < 170 && !ps.cars) {
-        ps.cars = []; const yaw = Math.atan2(ps.s.fx, ps.s.fz);
-        for (const b of ps.bays) { const v = V.spawn('police', b[0], b[1], yaw, { ctrl: 'parked', y: ps.y }); if (v) { v.keep = true; ps.cars.push(v); } }
-      } else if (d > 340 && ps.cars) { for (const v of ps.cars) if (!v.dead) V.remove(v); ps.cars = null; }
+    if ((Ec.depT = (Ec.depT || 0) - dt) <= 0) {   // 거점 앞 대기 차량: 가까이 갔을 때만 실제 차를 세운다
+      Ec.depT = 1.4;
+      for (const d of Ec.depots) {
+        const dd = hyp(d.x - Pl.x, d.z - Pl.z); d.rt += 1.4; if (d.rt > 90 && d.stock < d.cap) { d.stock++; d.rt = 0; }
+        d.cars = d.cars.filter(c => c && !c.dead);
+        if (dd < 170) {
+          const want = Math.min(d.stock, d.bays.length);
+          if (d.cars.length < want) {
+            const used = new Set(d.cars.map(c => c.bay)); const bi = d.bays.findIndex((b, i) => !used.has(i) && !V.list.some(o => hyp(o.x - b[0], o.z - b[1]) < 5));
+            if (bi >= 0) { const b = d.bays[bi], yaw = Math.atan2(d.s.fx, d.s.fz);
+              const v = d.kind === 'police' ? V.spawn('police', b[0], b[1], yaw, { ctrl: 'parked', y: d.y }) : V.spawn('truck', b[0], b[1], yaw, { ctrl: 'parked', y: d.y, paint: 0xf6f7f9, amb: true });
+              if (v) { v.keep = true; v.bay = bi; v.depot = d; if (d.kind === 'ems') v.name = '119 구급차'; d.cars.push(v); } }
+          }
+        } else if (dd > 340 && d.cars.length) { for (const v of d.cars) if (!v.dead) V.remove(v); d.cars = []; }
+      }
     }
     // 상단 표시
     if (Ec.el) {
@@ -463,8 +561,7 @@
     const zones = [[Ec.garage, 255, 90, 90], [Ec.fence, 255, 214, 90]];
     for (const [s, r, g, bl] of zones) if (s && s.zone && hyp(s.zone.x - cam.x, s.zone.z - cam.z) < 160) G.glow(s.zone.x, C.groundY(s.zone.x, s.zone.z) + 0.4, s.zone.z, 3.2 + b, r, g, bl, 2);
     for (const h of Ec.homes) if (hyp(h.door.x - cam.x, h.door.z - cam.z) < 200) G.glow(h.door.x, h.y + 1.2, h.door.z, 2.2 + b, Ec.owned[h.hi] ? 90 : 255, Ec.owned[h.hi] ? 200 : 214, Ec.owned[h.hi] ? 255 : 90, 2);
-    if (Ec.hospital && hyp(Ec.hospital.x - cam.x, Ec.hospital.z - cam.z) < 320) { const hh = Ec.hospital; G.glow(hh.door.x, hh.y + 3.4, hh.door.z, 3.4 + b, 255, 70, 70, 2); const q = hh.s; G.glow(hh.x + q.rx * 10 + q.fx * 2.2, hh.y + 11, hh.z + q.rz * 10 + q.fz * 2.2, 5 + b, 255, 60, 60, 2); }
-    if (Ec.station && hyp(Ec.station.x - cam.x, Ec.station.z - cam.z) < 320) { const q = Ec.station; G.glow(q.door.x, q.y + 3.4, q.door.z, 3 + b, 80, 130, 255, 2); }
+    for (const d of Ec.depots) if (hyp(d.x - cam.x, d.z - cam.z) < 320) { const r = d.kind === 'ems'; G.glow(d.door.x, d.y + 3.4, d.door.z, 3.2 + b, r ? 255 : 80, r ? 70 : 130, r ? 70 : 255, 2); G.glow(d.gate.x, d.y + 2.4, d.gate.z, 2 + b, 255, 214, 90, 2); }
     for (const a of Ec.atms) if (hyp(a.x - cam.x, a.z - cam.z) < 260) G.glow(a.x, a.y + 2.2, a.z, 2.6 + b * 2, 90, 255, 170, 2);
     for (const s of Ec.stores) if (hyp(s.cx - cam.x, s.cz - cam.z) < 130) { const p = wp(s, 0, 1.6); G.glow(p[0], s.y + 1.3, p[1], 1.6 + b, 255, 140, 90, 2); }
   };

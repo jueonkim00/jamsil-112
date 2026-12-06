@@ -68,6 +68,8 @@
     Po.units.push({ v, st: 'chase', wp: [], rpT: 0, stuck: 0, rev: 0, los: false, losT: 0, shift: 0, shT: 0, t: 0, nrev: 0 });
   }
   function spawnUnit() {
+    const Ec = SG.economy, dr = Ec && Ec.takeUnit && Ec.takeUnit('police', Pl.x, Pl.z);
+    if (dr) { const v = dr.v; v.siren = true; v.keep = true; v.sleep = false; v.ctrl = 'police'; Po.units.push({ v, st: 'chase', wp: [], rpT: 0, stuck: 0, rev: 0, los: false, losT: 0, shift: 0, shT: 0, t: 0, nrev: 0, depot: dr.depot }); return true; }
     if (TR) for (const o of TR.cars) if (o.type === 'police' && o.kin && hyp(o.x - Pl.x, o.z - Pl.z) < 170) { join(o); return true; }
     const playerRoad = C.nearestRoadPoint(Pl.x, Pl.z);
     for (let tries = 0; tries < 8; tries++) {
@@ -163,7 +165,7 @@
     V.driveTo(v, gx, gz, vt);
     if (v.horn > 0) v.horn -= dt;
   }
-  function removeUnit(k) { const u = Po.units[k]; Po.units.splice(k, 1); if (!u.v.dead) V.remove(u.v); }
+  function removeUnit(k) { const u = Po.units[k]; Po.units.splice(k, 1); if (!u.v.dead) { V.remove(u.v); if (u.depot && SG.economy) SG.economy.returnUnit(u.depot); } }
 
   // ---------- 단속 ----------
   function bust(u) {
@@ -263,12 +265,14 @@
       if (v.sunk) { if (t - v.sunkT > 2.5) removeUnit(k); continue; }
       if (u.st === 'leave') {
         u.t += dt; v.siren = false;
-        if (!u.gx || hyp(u.gx - v.x, u.gz - v.z) < 30) { const a = Math.atan2(v.x - px, v.z - pz) + (Math.random() - 0.5), rp = C.nearestRoadPoint(v.x + Math.sin(a) * 260, v.z + Math.cos(a) * 260); u.gx = rp ? rp.x : v.x; u.gz = rp ? rp.z : v.z; u.rpT = 0; }
+        if (u.depot && !u.gx) { u.gx = u.depot.gate.x; u.gz = u.depot.gate.z; u.rpT = 0; u.home = true; }
+        if (u.home && hyp(u.gx - v.x, u.gz - v.z) < 5) { removeUnit(k); continue; }
+        if (!u.home && (!u.gx || hyp(u.gx - v.x, u.gz - v.z) < 30)) { const a = Math.atan2(v.x - px, v.z - pz) + (Math.random() - 0.5), rp = C.nearestRoadPoint(v.x + Math.sin(a) * 260, v.z + Math.cos(a) * 260); u.gx = rp ? rp.x : v.x; u.gz = rp ? rp.z : v.z; u.rpT = 0; }
         if (Po.busting && d < 14) { v.in.thr = 0; v.in.brk = 1; v.in.steer = 0; continue; }
-        if (u.t > 45 || (u.t > 5 && d > 110 && !G.sphereVisible(v.x, 1, v.z, 5)) || d > 360) { removeUnit(k); continue; }
+        if ((!u.home && u.t > 45) || (u.t > 5 && d > 110 && !G.sphereVisible(v.x, 1, v.z, 5)) || d > 360 || u.t > 150) { removeUnit(k); continue; }
       } else {
         v.siren = true;
-        if (d > 430 || (u.nrev >= 4 && d > 70 && !G.sphereVisible(v.x, 1, v.z, 5))) { removeUnit(k); spawnT = Math.min(spawnT, 0.5); continue; }
+        if (d > (u.depot ? 1500 : 430) || (u.nrev >= 4 && d > 70 && !G.sphereVisible(v.x, 1, v.z, 5))) { removeUnit(k); spawnT = Math.min(spawnT, 0.5); continue; }
         if (Po.busting) { v.in.thr = 0; v.in.brk = 1; continue; }
       }
       updUnit(u, dt, px, py, pz, tvx, tvz, tsp, pv);

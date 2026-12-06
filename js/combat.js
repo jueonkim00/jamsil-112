@@ -202,26 +202,18 @@
   function dispatch(vc) {
     vc.called = true;
     for (const e of Cb.ems) if (e.st !== 'leave' && e.st !== 'gone' && hyp(e.tx - vc.x, e.tz - vc.z) < 35) { e.list.push(vc); vc.ems = e; if (H) H.toast('119 · 구급대가 이미 현장으로 가는 중', 'ok'); return; }
-    const hs = SG.economy && SG.economy.hospital, home = C.nearestRoadPoint(vc.x, vc.z, okSeg);
+    const home = C.nearestRoadPoint(vc.x, vc.z, okSeg);
     if (!home) { resolve(vc, 150); return; }
-    let v = null, extra = 0, from = '행인이 119에 신고했습니다 · 구급차 출동';
-    if (hs) {   // 병원에서 출동: 가까우면 실제 주행, 멀면 도로 중간에서 이어서 달린다(남은 거리는 도착 시간에 더함)
-      const pts = C.routePoints(hs.road.x, hs.road.z, home.x, home.z, undefined, undefined, true) || [];
-      let L = 0; for (let i = 1; i < pts.length; i++) L += hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-      if (L < 30) L = hyp(hs.road.x - home.x, hs.road.z - home.z) * 1.3;
-      let sx = hs.road.x, sz = hs.road.z, drive = L;
-      if (L > 900 && pts.length > 1) {
-        let acc = 0, i = pts.length - 1; for (; i > 0; i--) { acc += hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (acc > 600) break; }
-        sx = pts[i][0]; sz = pts[i][1]; drive = 600; extra = (L - 600) / 15;
-      }
-      v = roadSpawn('truck', 0xf6f7f9, sx, sz, 4, 26, true) || roadSpawn('truck', 0xf6f7f9, sx, sz, 20, 60, true);
-      if (v) { const mins = Math.max(1, Math.round((L / 15) / 60 * 10) / 10); from = hs.name + ' 구급차 출동 · 도착까지 약 ' + (L / 15 < 60 ? Math.round(L / 15) + '초' : mins + '분'); }
-    }
-    if (!v) v = roadSpawn('truck', 0xf6f7f9, vc.x, vc.z, 190, 320, true);
+    const Ec = SG.economy, dr = Ec && Ec.takeUnit && Ec.takeUnit('ems', home.x, home.z);
+    let v = null, extra = 0, from = '행인이 119에 신고했습니다 · 구급차 출동', depot = null;
+    if (dr) {
+      v = dr.v; extra = dr.extra; depot = dr.depot; v.ems = true; v.name = '119 구급차';
+      from = depot.name + ' 구급차 출동 · 도착까지 약 ' + (dr.eta < 60 ? Math.round(dr.eta) + '초' : (Math.round(dr.eta / 6) / 10) + '분');
+    } else v = roadSpawn('truck', 0xf6f7f9, vc.x, vc.z, 190, 320, true);
     if (!v) { resolve(vc, 150); return; }
     if (H) H.toast(from, 'ok');
     v.ems = true; v.name = '119 구급차';
-    const e = { v, list: [vc], st: 'drive', tx: home.x, tz: home.z, t0: SG.app.t, wp: [], medics: [], idx: 0, tt: 0, extra };
+    const e = { v, list: [vc], st: 'drive', tx: home.x, tz: home.z, t0: SG.app.t, wp: [], medics: [], idx: 0, tt: 0, extra, depot };
     vc.ems = e; Cb.ems.push(e);
   }
   function medic(e, k) {
@@ -258,13 +250,13 @@
           if (H) H.toast('환자 이송 중 · ' + HOSP.name + '으로', 'ok');
         }
       } else if (e.st === 'leave') {
-        const hs2 = SG.economy && SG.economy.hospital; if (hs2 && !e.gx) { e.gx = hs2.road.x; e.gz = hs2.road.z; e.rpT = 0; e.home = true; }
-        if (e.home && !e.bay && hyp(e.gx - v.x, e.gz - v.z) < 22) { const b = hs2.bays[i % hs2.bays.length]; e.gx = b[0]; e.gz = b[1]; e.bay = true; e.bayT = t; e.wp = []; e.rpT = 3; }
-        if (e.bay && (hyp(e.gx - v.x, e.gz - v.z) < 4.5 || t - e.bayT > 22)) { V.remove(v); for (const a of e.medics) P.removeActor(a); Cb.ems.splice(i, 1); continue; }
+        const dp = e.depot; if (dp && !e.gx) { e.gx = dp.gate.x; e.gz = dp.gate.z; e.rpT = 0; e.home = true; }
+        if (e.home && !e.bay && hyp(e.gx - v.x, e.gz - v.z) < 22) { e.bay = true; e.bayT = t; e.wp = []; }
+        if (e.bay && (hyp(e.gx - v.x, e.gz - v.z) < 4.5 || t - e.bayT > 22)) { V.remove(v); for (const a of e.medics) P.removeActor(a); if (SG.economy) SG.economy.returnUnit(dp); Cb.ems.splice(i, 1); continue; }
         if (!e.home && (!e.gx || hyp(e.gx - v.x, e.gz - v.z) < 25)) { const a = Math.random() * 6.283, rp = C.nearestRoadPoint(v.x + Math.sin(a) * 280, v.z + Math.cos(a) * 280, okSeg); e.gx = rp ? rp.x : v.x + 200; e.gz = rp ? rp.z : v.z; e.rpT = 0; }
         if (e.bay) V.driveTo(v, e.gx, e.gz, 5); else driveUnit(e, dt, e.gx, e.gz, 17);
         const d = hyp(v.x - Pl.x, v.z - Pl.z);
-        if ((!e.home && t - e.leaveT > 40) || (t - e.leaveT > 6 && d > 120 && !G.sphereVisible(v.x, 1, v.z, 6)) || d > 360 || t - e.leaveT > 150) { V.remove(v); Cb.ems.splice(i, 1); }
+        if ((!e.home && t - e.leaveT > 40) || (t - e.leaveT > 6 && d > 120 && !G.sphereVisible(v.x, 1, v.z, 6)) || d > 360 || t - e.leaveT > 150) { V.remove(v); if (dp && SG.economy) SG.economy.returnUnit(dp); Cb.ems.splice(i, 1); }
       }
     }
   }
