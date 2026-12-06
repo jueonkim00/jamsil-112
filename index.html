@@ -539,12 +539,6 @@ body.inprison #hud, body.inprison #khint, body.inprison #viewname, body.inprison
 </head>
 <body>
 <canvas id="c" tabindex="-1" aria-label="서울 3D 게임 화면"></canvas>
-<section id="metroRide" aria-label="열차 운행 안내" hidden>
-  <header><b id="metroLine"></b><span id="metroPhase"></span><time id="metroClock"></time></header>
-  <strong id="metroName"></strong><span id="metroNote"></span>
-  <progress id="metroProgress" aria-label="정거장 진행도" value="0" max="1"></progress>
-  <footer><small>A / D 둘러보기</small><button id="metroTransfer" hidden></button><button id="metroSkip">Space · 바로 도착</button></footer>
-</section>
 <div id="hud" class="hide">
   <div id="tr"><div id="money">₩0</div><div id="clock"><span id="ctime">17:24</span><span id="cday">1일차</span></div><div id="wanted"></div><div id="wlabel"></div></div>
   <div id="obj" class="hide"><div id="objt"></div><div id="objl"></div><div id="objtimer"></div></div>
@@ -564,28 +558,6 @@ body.inprison #hud, body.inprison #khint, body.inprison #viewname, body.inprison
   <div id="big" class="hide"></div>
   <div id="bubbles"></div>
 </div>
-<section id="busConsole" aria-label="도심 마을버스 운전 안내" hidden>
-  <header><b>도심 마을버스</b><span id="busCount"></span></header>
-  <div class="bus-destination"><small id="busStatus"></small><strong id="busNext"></strong></div>
-  <ol id="busSequence"></ol>
-  <p id="busDetail"></p>
-  <footer><button type="button" id="busDoor">E 문 열기</button><button type="button" id="busView">C 운전석</button><small>X 운행 종료</small></footer>
-</section>
-<section id="hotteokShift" aria-label="남대문시장 호떡 굽기" hidden>
-  <header><div><small>남대문시장</small><h2>호떡 철판</h2></div><span id="hotteokClock" aria-label="남은 시간"></span></header>
-  <div class="order-strip"><b>주문표</b><ol id="hotteokOrders"></ol><strong id="hotteokCount"></strong></div>
-  <div class="iron-face"><canvas id="hotteokIron" aria-hidden="true"></canvas></div>
-  <div class="iron-controls">
-    <button type="button" data-pan="0"><kbd>1</kbd><span><small></small><strong></strong></span><span class="heat" aria-hidden="true"><i></i></span></button>
-    <button type="button" data-pan="1"><kbd>2</kbd><span><small></small><strong></strong></span><span class="heat" aria-hidden="true"><i></i></span></button>
-  </div>
-  <footer><span id="hotteokStatus" role="status"></span><button type="button" id="hotteokClose">X 마감</button></footer>
-</section>
-<section id="riverScore" aria-label="반포 분수 연주" hidden>
-  <header><strong id="riverTitle"></strong><span id="riverBeat" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="riverFeedback" role="status"></span><span id="riverProgress"></span></header>
-  <div class="waterPads"><button class="waterLane" aria-label="왼쪽 분수 A"><b>A</b></button><button class="waterLane" aria-label="가운데 분수 S"><b>S</b></button><button class="waterLane" aria-label="오른쪽 분수 D"><b>D</b></button></div>
-  <small>흰 선에서 누르기 · X 그만두기</small>
-</section>
 <div id="bigmap" class="ov" role="dialog" aria-label="잠실 지도">
   <div id="mapui">
     <div id="maphead">
@@ -608,19 +580,6 @@ body.inprison #hud, body.inprison #khint, body.inprison #viewname, body.inprison
   <div hidden><div id="jobnav"><select id="mapplace" aria-hidden="true" tabindex="-1"><option value="">명소 찾기</option></select></div><span id="mapguide"></span><div id="maplegend"></div></div>
 </div>
 <div id="menu" class="ov"><div class="panel"><h2 id="menut"></h2><div id="menud"></div><ol id="metroRoute"></ol><div id="menul"></div><div class="hint">↑↓ 선택 · Enter 결정 · Esc 닫기</div></div></div>
-<section id="gatePrint" hidden></section>
-<div id="finder" role="dialog" aria-label="남산 엽서 촬영" hidden>
-  <header><div><small>남산 전망 엽서</small><h2 id="finderTitle"></h2></div><div class="finderLinks"><button id="finderAlbum">M · 엽서첩</button><button id="finderExit">Esc · 나가기</button></div></header>
-  <div id="photoFrame"><i></i><i></i><i></i><i></i><span id="photoCross"></span></div>
-  <footer><div class="exposure"><span id="lensRead"></span><span id="shotGuide"></span></div>
-    <div class="finderActions"><button id="zoomOut" aria-label="축소">−</button><button id="shutter">Space · 촬영</button><button id="zoomIn" aria-label="확대">+</button></div>
-    <div class="photoHelp">방향키 또는 드래그로 구도 조절 · 휠 또는 + / −로 줌</div><output id="shotResult" aria-live="polite"></output>
-  </footer>
-</div>
-<div id="postAlbum" role="dialog" aria-labelledby="albumTitle" hidden><section>
-  <header><div><small>서울 여행 기록</small><h2 id="albumTitle">남산 전망 엽서</h2></div><button id="albumClose">Esc · 닫기</button></header>
-  <p id="albumCount"></p><div id="albumCards"></div><p class="albumPay">첫 촬영 한 곳당 ₩6,000 · 세 장을 모으면 ₩12,000 추가</p>
-</section></div>
 <div id="pause" class="ov"><div class="panel">
   <h2>일시정지</h2><div id="pstats"></div>
   <button class="btn pri" id="pResume">계속하기</button>
