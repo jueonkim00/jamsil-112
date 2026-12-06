@@ -422,9 +422,9 @@
     if (sx1 > sx0 + 1 && sy1 > sy0 + 1) x.drawImage(base, sx0, sy0, sx1 - sx0, sy1 - sy0, sx0 - pmx, sy0 - pmz, sx1 - sx0, sy1 - sy0);
     const gp = Ms && Ms.gps;
     if (gp && gp.length > 1) {
-      x.strokeStyle = Ms.gpsCol || '#ffe04a'; x.lineWidth = 4.4 / k; x.lineJoin = x.lineCap = 'round'; x.beginPath();
+      x.lineJoin = x.lineCap = 'round'; x.beginPath();
       for (let i = 0; i < gp.length; i++) { const qx = mX(gp[i][0]) - pmx, qz = mZ(gp[i][1]) - pmz; if (i) x.lineTo(qx, qz); else x.moveTo(qx, qz); }
-      x.stroke();
+      x.strokeStyle = 'rgba(0,10,30,.8)'; x.lineWidth = 8 / k; x.stroke(); x.strokeStyle = Ms.gpsCol || '#ffe04a'; x.lineWidth = 4.6 / k; x.stroke();
     }
     x.restore();
     const put = (bx, bz, edge) => {
@@ -457,7 +457,7 @@
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.drawImage(base, mapLeft, mapTop, sw, sh, 0, 0, w, h);
     const gp = Ms && Ms.gps;
-    if (gp && gp.length > 1) { x.strokeStyle = Ms.gpsCol || '#ffe04a'; x.lineWidth = 3.5; x.lineJoin = x.lineCap = 'round'; x.beginPath(); for (let i = 0; i < gp.length; i++) { if (i) x.lineTo(PX(gp[i][0]), PZ(gp[i][1])); else x.moveTo(PX(gp[i][0]), PZ(gp[i][1])); } x.stroke(); }
+    if (gp && gp.length > 1) { x.lineJoin = x.lineCap = 'round'; x.beginPath(); for (let i = 0; i < gp.length; i++) { if (i) x.lineTo(PX(gp[i][0]), PZ(gp[i][1])); else x.moveTo(PX(gp[i][0]), PZ(gp[i][1])); } x.strokeStyle = 'rgba(0,10,30,.8)'; x.lineWidth = 7; x.stroke(); x.strokeStyle = Ms.gpsCol || '#ffe04a'; x.lineWidth = 4; x.stroke(); }
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
     if (atlas.zoom >= 3) {
       x.font = '600 11px sans-serif'; x.lineWidth = 3; x.strokeStyle = '#2b3644'; x.fillStyle = '#e8edf0';

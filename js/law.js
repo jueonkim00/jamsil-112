@@ -13,7 +13,7 @@
   const KIND = { red: ['신호 위반', 4], speed: ['과속', 12], cam: ['단속 카메라 과속', 3], center: ['중앙선 침범', 10] };
   // 초과 속도(km/h)별 범칙금·벌점
   function speedTier(over) {
-    return over >= 60 ? [140000, 60] : over >= 40 ? [100000, 30] : over >= 20 ? [60000, 15] : [30000, 10];
+    return over >= 60 ? [14000, 6] : over >= 40 ? [10000, 4] : over >= 20 ? [6000, 2] : [3000, 1];
   }
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify({ pts: L.pts, due: L.due, tix: L.tix, day: L.lastDay })); dirty = false; } catch (e) { /* 저장 불가 */ } }
@@ -36,8 +36,8 @@
     if (t - (L.last[kind] || -99) < k[1]) return false;
     L.last[kind] = t;
     let fine, pts;
-    if (kind === 'red') { fine = 70000; pts = 15; }
-    else if (kind === 'center') { fine = 60000; pts = 30; }
+    if (kind === 'red') { fine = 7000; pts = 3; }
+    else if (kind === 'center') { fine = 6000; pts = 3; }
     else { [fine, pts] = speedTier(Math.max(0, over || 0)); }
     L.tix++; L.pts += pts;
     let paid = true;
@@ -61,6 +61,7 @@
       if (KIND[kind] && Pl && Pl.veh && !Po.off && !Po.busting && SG.app.state === 'play') {
         const pv = Pl.veh, rd = C.roadAt(pv.x, pv.z, pv.y), limit = rd && rd.limit ? rd.limit : (H && H.limit) || 50;
         ticket(kind, Math.abs(pv.spd) * 3.6 - limit);
+        if (kind === 'speed' || kind === 'cam') return;   // 과속은 딱지(범칙금·벌점)만. 경찰이 출동하지 않는다
         if (!L.susp && !witnessed()) amount = (amount || 0) * 0.3;
         else if (L.susp) amount = (amount || 0) * 1.4;
       }

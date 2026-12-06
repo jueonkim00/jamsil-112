@@ -389,7 +389,7 @@
       seg: s,
       hw: s.hw,
       name: s.name,
-      limit: s.limit,
+      limit: 100,
     };
   }
   C.nearestRoadPoint = function (x, z, filter) {

@@ -466,7 +466,7 @@
   Ec.setTarget = (x, z, name, radius) => {
     if (x == null) { Ec.target = null; M.way = null; M.target = null; M.gps = []; M.gpsGuide = null; const s = document.getElementById('mapfac'); if (s) s.value = ''; if (Ec.chip) Ec.chip.style.display = 'none'; syncCard(); return; }
     Ec.target = { x, z, name: name || '목적지', radius: radius || 7 };
-    M.way = { x, z, name: Ec.target.name, radius: Ec.target.radius }; M.target = M.way; M.gpsCol = '#ffffff'; routeT = -9; syncCard();
+    M.way = { x, z, name: Ec.target.name, radius: Ec.target.radius }; M.target = M.way; M.gpsCol = '#22d3ee'; routeT = -9; syncCard();
   };
   function routeTo(tx, tz) {
     const start = [Pl.x, Pl.z], end = [tx, tz];
