@@ -1,7 +1,7 @@
 /* 잠실 112 — jobs: 알바. J 키로 시작한다. 차(또는 오토바이)를 탄 채로만 가능.
    · 택배 배달: 상자 3개를 정해진 시간 안에 차례로 전달
    · 택시 손님: 손님을 태워 목적지에 내려 주기 (딱지·급정거 없이 가면 팁)
-   이동 중 신호위반·과속 딱지(SG.law)가 끊기면 수당이 깎인다. 경찰에 쫓기면 알바는 취소된다. 벌점·면허 정지는 알바 시작과 상관없다.
+   이동 중 신호위반·과속 딱지(SG.law)가 끊기면 수당이 깎인다. 벌점·면허 정지·수배 모두 알바 시작·진행과 상관없다.
    게임 속 이름·금액은 전부 가상이다. */
 (function () {
   'use strict';
@@ -42,7 +42,6 @@
     const v = Pl.veh;
     if (Jb.job) { H.toast('이미 알바 중이에요', 'bad'); return; }
     if (!v || v.dead) { H.toast('차를 탄 채로 시작해요', 'bad'); return; }
-    if (Po.level > 0) { H.toast('경찰에 쫓기는 중엔 알바를 못 해요', 'bad'); return; }
     const vx = v.x, vz = v.z, t0 = SG.app.t, tix0 = L ? L.tix : 0;
     if (kind === 'delivery') {
       const stops = []; let cx = vx, cz = vz;
@@ -95,7 +94,6 @@
     }
     if (I.hit('KeyJ') && !H.modal() && !SG.app.paused) { menu(); return; }
     if (!v || v.dead) { offT += dt; if (offT > 12) { end('차에서 오래 내려 있어서 알바가 취소됐어요', 'bad'); return; } } else offT = 0;
-    if (Po.level > 0) { end('경찰에 쫓겨서 알바가 취소됐어요', 'bad'); return; }
     const c = cur(), d = hyp(Pl.x - c.x, Pl.z - c.z), t = SG.app.t, spd = v ? Math.abs(v.spd) : 99;
     const tix = L ? L.tix - j.tix0 : 0;
     // 급정거(손님 불만)
