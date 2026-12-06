@@ -473,7 +473,7 @@ html, body { font-family: "Inter", "Noto Sans KR", "Apple SD Gothic Neo", "Malgu
 #pVol { display: block !important; }
 .keys { color: #8b97ab; font-size: 12.5px; margin-top: 18px; } .keys kbd { background: rgba(255,255,255,.08); color: var(--txt); }
 /* 타이틀 */
-#title { align-items: center; justify-content: center; padding: 0; text-align: center; background: radial-gradient(ellipse at center, rgba(7,11,20,.55), rgba(7,11,20,.88)); }
+#title { align-items: center; justify-content: center; padding: 0; text-align: center; background: radial-gradient(ellipse at center, rgba(7,11,20,.38), rgba(7,11,20,.62)), linear-gradient(0deg, rgba(7,11,20,.55), transparent 28%); }
 #title .logo { font-size: clamp(56px, 7.5vw, 96px); font-weight: 700; letter-spacing: -.02em; text-shadow: none; margin: .1em 0 0; }
 #title .logo b { color: #fff; } #title .logo i { color: var(--acc); }
 #tsub { font-size: 12px; letter-spacing: .42em; font-weight: 500; color: var(--mut); }
@@ -483,7 +483,7 @@ html, body { font-family: "Inter", "Noto Sans KR", "Apple SD Gothic Neo", "Malgu
 #tmenu .tpanel { background: rgba(15,23,38,.92); border: 1px solid var(--line); border-radius: 14px; text-align: left; } #tmenu .tpanel h3 { color: var(--acc); }
 #tlogin { top: auto; bottom: 30px; right: 40px; border: 0; background: none; color: var(--mut); padding: 0; font-size: 13px; }
 #tcredit { position: absolute; left: 40px; bottom: 30px; font-size: 13px; color: var(--mut); }
-#viewname { display: none; }
+#viewname { display: block; position: absolute; right: auto; left: 50%; transform: translateX(-50%); bottom: 30px; font-size: 13px; font-weight: 500; letter-spacing: .02em; color: #e6e9ef; text-shadow: 0 1px 8px rgba(0,0,0,.7); }
 /* 체포 · 재판 */
 #arrest { background: radial-gradient(ellipse at center, rgba(10,16,28,.9), rgba(5,8,15,.97)); font-family: inherit; }
 #arrest .box { background: transparent; box-shadow: none; padding: 0; width: min(560px, 92vw); }
