@@ -8,7 +8,7 @@
   const SCOPES = [
     { id: 'arrest', root: () => $('arrest'), on: r => r && !r.classList.contains('hide'), items: r => r.querySelectorAll('#arrestBtns button') },
     { id: 'pause', root: () => $('pause'), on: r => r && r.classList.contains('show'), items: r => r.querySelectorAll('button') },
-    { id: 'map', root: () => $('bigmap'), on: r => r && r.classList.contains('show'), items: r => r.querySelectorAll('#mapme, #mapclose, #mapchips button, #mapnavgo, #mapzoom button, #maplistbody .mitem') }
+    { id: 'map', root: () => $('bigmap'), on: r => r && r.classList.contains('show'), items: r => r.querySelectorAll('#mapsearch, #mapme, #mapclose, #mapchips button, #mapnavgo, #mapzoom button, #maplistbody .mitem') }
   ];
   function active() {
     if (!SG.app || SG.app.state !== 'play') return null;
@@ -17,8 +17,9 @@
     return null;
   }
   function list(a) { return [...a.s.items(a.r)].filter(vis); }
-  function mark(e) {
+  function mark(e, keep) {
     if (cur && cur !== e) cur.classList.remove('kb');
+    if (e && e.id === 'mapsearch') { try { e.focus(); } catch (x) { } }          // 검색창에 도착하면 바로 글자를 칠 수 있게
     cur = e; if (e) { e.classList.add('kb'); try { e.scrollIntoView({ block: 'nearest' }); } catch (x) { } }
   }
   function sound() { try { SG.audio && SG.audio.sfx && SG.audio.sfx('ui'); } catch (e) { } }
@@ -43,7 +44,7 @@
       const sc = along + perp * (dir === 'U' || dir === 'D' ? 1 : 2.5); if (sc < bs) { bs = sc; best = e; }
     }
     if (!best && (dir === 'U' || dir === 'D')) { const i = L.indexOf(cur); best = L[(i + (dir === 'D' ? 1 : L.length - 1)) % L.length]; }   // 끝에서 반대쪽으로
-    if (best) { mark(best); sound(); }
+    if (best) { const ae = document.activeElement; if (ae && ae.id === 'mapsearch' && best.id !== 'mapsearch') ae.blur(); mark(best); sound(); }
   }
   const KEYS = { ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R' };
   window.addEventListener('keydown', e => {
@@ -55,12 +56,15 @@
       if (inp.id === 'mapsearch') {                       // 검색창: ↑↓로 결과 선택, Enter로 고르기, ←→는 글자 사이 이동
         const items = [...document.querySelectorAll('#maplistbody .mitem')].filter(vis);
         if (c0 === 'ArrowDown' || c0 === 'ArrowUp') {
-          if (items.length) { let i = items.indexOf(cur); i = i < 0 ? 0 : (i + (c0 === 'ArrowDown' ? 1 : items.length - 1)) % items.length; fresh = false; mark(items[i]); sound(); }
+          if (items.length) { let i = items.indexOf(cur); i = i < 0 ? 0 : (i + (c0 === 'ArrowDown' ? 1 : items.length - 1)) % items.length; fresh = false; mark(items[i], true); sound(); }
           e.preventDefault(); e.stopImmediatePropagation(); return;
         }
         if (c0 === 'Enter' || c0 === 'NumpadEnter') {
           const t = cur && cur.classList.contains('mitem') && items.includes(cur) ? cur : items[0];
           if (t) { sound(); t.click(); } inp.blur(); e.preventDefault(); e.stopImmediatePropagation(); return;
+        }
+        if ((c0 === 'ArrowRight' && inp.selectionStart === inp.value.length) || (c0 === 'ArrowLeft' && inp.selectionStart === 0)) {   // 글자 끝에서 한 번 더 누르면 옆 버튼으로
+          const L2 = list(a); cur = inp; move(L2, c0 === 'ArrowRight' ? 'R' : 'L'); e.preventDefault(); e.stopImmediatePropagation(); return;
         }
         if (c0 !== 'ArrowLeft' && c0 !== 'ArrowRight' && c0 !== 'Escape' && c0 !== 'Home' && c0 !== 'End') fresh = true;   // 글자를 바꾸면 선택을 첫 결과로
         return;

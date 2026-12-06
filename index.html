@@ -412,13 +412,14 @@
 .kb { outline: 3px solid #ffcb80 !important; outline-offset: 2px; filter: brightness(1.25); transform: scale(1.03); transition: transform .08s, filter .08s; position: relative; z-index: 1; }
 #arrestBtns button.kb { background: #3b82f6 !important; }
 .srow.kb { background: rgba(255,255,255,.14) !important; }
-.mitem.kb, .mchip.kb { background: rgba(255,203,128,.18) !important; }
+.mitem.kb, .mchip.kb, #mapsearch.kb { background: rgba(255,203,128,.18) !important; }
 #pause, #pause *, #arrest, #arrest *, #bigmap, #bigmap *, #menu, #menu * { cursor: none !important; pointer-events: none !important; }
 #title .ti2 { pointer-events: auto; cursor: pointer; }   /* 타이틀은 마우스로도 눌러진다 (돌아가기 포함) */
 #mapstage::after { content: ''; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,.45); pointer-events: none; opacity: .8; }
 #mapkeys { position: absolute; right: 14px; bottom: 14px; padding: 8px 12px; border-radius: 10px; background: rgba(23,34,51,.92); border: 1px solid #3a4b66; color: #c8d3e6; font: 600 12px/1.6 system-ui, sans-serif; pointer-events: none; }
 #mapkeys b { color: #ffcb80; }
 #pkeyhint { margin: 10px 0 0; font: 600 12px system-ui; color: #9aa2bd; text-align: center; }
+#mapsearchbox:has(#mapsearch.kb){border-color:#ffd25a;box-shadow:0 0 0 2px rgba(255,210,90,.35)}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style id="ui-min">
