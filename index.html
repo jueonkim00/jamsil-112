@@ -413,7 +413,8 @@
 #arrestBtns button.kb { background: #3b82f6 !important; }
 .srow.kb { background: rgba(255,255,255,.14) !important; }
 .mitem.kb, .mchip.kb { background: rgba(255,203,128,.18) !important; }
-#pause, #pause *, #arrest, #arrest *, #bigmap, #bigmap *, #menu, #menu *, #title, #title * { cursor: none !important; pointer-events: none !important; }
+#pause, #pause *, #arrest, #arrest *, #bigmap, #bigmap *, #menu, #menu * { cursor: none !important; pointer-events: none !important; }
+#title .ti2 { pointer-events: auto; cursor: pointer; }   /* 타이틀은 마우스로도 눌러진다 (돌아가기 포함) */
 #mapstage::after { content: ''; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2px solid rgba(255,255,255,.85); border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,.45); pointer-events: none; opacity: .8; }
 #mapkeys { position: absolute; right: 14px; bottom: 14px; padding: 8px 12px; border-radius: 10px; background: rgba(23,34,51,.92); border: 1px solid #3a4b66; color: #c8d3e6; font: 600 12px/1.6 system-ui, sans-serif; pointer-events: none; }
 #mapkeys b { color: #ffcb80; }
