@@ -168,6 +168,7 @@
         if (bd.ax) { g.box(sx0, yy, sz0, sx1, yy + 1.0, sz0 + 0.3); g.box(sx0, yy, sz1 - 0.3, sx1, yy + 1.0, sz1); } else { g.box(sx0, yy, sz0, sx0 + 0.3, yy + 1.0, sz1); g.box(sx1 - 0.3, yy, sz0, sx1, yy + 1.0, sz1); }
         floor(sx0, sx1, sz0, sz1, yy);
         const t = C.terrainY((x0 + x1) / 2, (z0 + z1) / 2);
+        if (!C.isWater((x0 + x1) / 2, (z0 + z1) / 2) && t < yy - 0.5) { g.solid(0xa89d89); g.box(sx0, t - 0.5, sz0, sx1, yy - 0.5, sz1); }   // 육지 위 구간은 상판 밑을 땅까지 채워 뜨지 않게
         if (t < yy - 0.6 && (i % 3 === 1 || i === nseg - 1)) {                        // 교각: 상판 아래가 비는 곳만 땅까지 내린다
           const wx = bd.az ? 3.2 : 1.4, wz = bd.ax ? 3.2 : 1.4, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
           g.solid(0x9d9482); g.box(cx - wx, Math.min(t, y0) - 3, cz - wz, cx + wx, yy - 0.5, cz + wz);

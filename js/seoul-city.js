@@ -869,6 +869,7 @@
     }
     for (const [id, b] of map.buildings.entries()) {
       if (!C.isSurfaceBuilding(b) || C.buildingOnRoad(b)) continue;
+      if (SG.keepout && SG.keepout.hit(b)) continue;   // 랜드마크 때문에 지운 건물은 충돌도 없앤다(보이지 않는 벽 방지)
       // 광화문과 숭례문은 홍예 사이를 지나도록 랜드마크 모델에서 개별 석축 충돌면을 등록한다.
       if (id === 35 || id === 4666 || id === 4667 || b.n==='흥인지문' || b.n==='동대문역 7번출구') continue;
       if (!b.p || b.p.length < 3) continue;
