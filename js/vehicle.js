@@ -170,6 +170,11 @@
     compact: { clear: 0.17, belt: 0.84, nose: 0.74, tail: 0.84, cowl: 0.9, deck: -1.6, roofF: 0.42, roofR: -1.42, roofW: 0.8 },
     suv: { kind: 'suv', clear: 0.27, belt: 1.02, nose: 0.92, tail: 1.02, cowl: 0.95, deck: -2.15, roofF: 0.36, roofR: -1.9, roofW: 0.82 },
     sports: { kind: 'sports', clear: 0.13, belt: 0.72, nose: 0.52, tail: 0.74, cowl: 0.62, deck: -1.7, roofF: -0.04, roofR: -0.72, roofW: 0.72 },
+    van: { kind: 'suv', clear: 0.26, belt: 1.12, nose: 0.78, tail: 1.1, cowl: 1.0, deck: -2.6, roofF: 0.62, roofR: -2.35, roofW: 0.88 },
+    hatch: { clear: 0.18, belt: 0.86, nose: 0.74, tail: 0.86, cowl: 0.93, deck: -1.8, roofF: 0.4, roofR: -1.6, roofW: 0.78 },
+    luxury: { clear: 0.18, belt: 0.9, nose: 0.78, tail: 0.96, cowl: 1.0, deck: -1.7, roofF: 0.3, roofR: -1.0, roofW: 0.8 },
+    ev: { clear: 0.2, belt: 1.0, nose: 0.82, tail: 1.0, cowl: 1.6, deck: -2.3, roofF: 0.55, roofR: -1.8, roofW: 0.84 },
+    coupe: { kind: 'sports', clear: 0.14, belt: 0.76, nose: 0.55, tail: 0.76, cowl: 0.7, deck: -1.6, roofF: 0.05, roofR: -0.9, roofW: 0.74 },
     racer: { kind: 'racer', clear: 0.12, belt: 0.72, nose: 0.5, tail: 0.74, cowl: 0.62, deck: -1.7, roofF: -0.04, roofR: -0.72, roofW: 0.72 }
   };
 

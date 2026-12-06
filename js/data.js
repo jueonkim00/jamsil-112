@@ -62,6 +62,11 @@
     truck: { name: '현대 포터 1톤', kind: 'car', len: 5.2, wid: 1.8, hgt: 2.5, wb: 2.9, maxSpd: 34, accel: 5.2, brake: 13, grip: 8.0, mass: 2200, wheelR: 0.34 },
     bus: { name: '시내버스', kind: 'car', len: 10.8, wid: 2.5, hgt: 3.15, wb: 5.6, maxSpd: 26, accel: 3.4, brake: 11, grip: 7.5, mass: 9000, wheelR: 0.5 },
     scooter: { name: '혼다 PCX', kind: 'bike', len: 1.9, wid: 0.72, hgt: 1.15, wb: 1.3, maxSpd: 30, accel: 7.5, brake: 13, grip: 10.5, mass: 180, wheelR: 0.26 },
+    van: { name: '기아 카니발', kind: 'car', len: 5.1, wid: 1.99, hgt: 1.78, wb: 3.09, maxSpd: 38, accel: 5.8, brake: 14.5, grip: 8.2, mass: 2100, wheelR: 0.37 },
+    hatch: { name: '현대 i30', kind: 'car', len: 4.34, wid: 1.8, hgt: 1.45, wb: 2.65, maxSpd: 41, accel: 7.2, brake: 16, grip: 9.2, mass: 1300, wheelR: 0.32 },
+    luxury: { name: '제네시스 G90', kind: 'car', len: 5.28, wid: 1.93, hgt: 1.49, wb: 3.18, maxSpd: 52, accel: 8.4, brake: 17, grip: 9.3, mass: 2200, wheelR: 0.35 },
+    ev: { name: '아이오닉 6', kind: 'car', electric: true, regen: 2.3, len: 4.86, wid: 1.88, hgt: 1.5, wb: 2.95, maxSpd: 46, accel: 9.8, brake: 17.5, grip: 9.8, mass: 1900, wheelR: 0.34 },
+    coupe: { name: '벨로스터', kind: 'car', len: 4.25, wid: 1.8, hgt: 1.4, wb: 2.65, maxSpd: 50, accel: 9.0, brake: 17, grip: 10.2, mass: 1250, wheelR: 0.32 },
     racer: { name: '아반떼 N', kind: 'car', len: 4.45, wid: 1.92, hgt: 1.22, wb: 2.6, maxSpd: 60, accel: 11, brake: 20, grip: 11.5, mass: 1350, wheelR: 0.34 }
   };
   D.paints = [0xf2f2f0, 0x1d1f24, 0x8a8f96, 0xc9ccd1, 0x23406e, 0x9b1f24, 0x2f6b4f, 0xe8d9b5, 0x4a4f57, 0xd9652a, 0x6b7a8a, 0x3a2f5a];

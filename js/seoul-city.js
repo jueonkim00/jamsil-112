@@ -441,9 +441,9 @@
         sx += a[0]; sz -= a[1];
       }
       pts.push([sx / b.p.length, sz / b.p.length]);
-      let hit = 0;
-      for (const [x, z] of pts) if (C.coveredByRoad(x, z, -0.5)) hit++;
-      res = hit / pts.length >= 0.12;
+      let hit = 0, deep = 0;
+      for (const [x, z] of pts) { if (C.coveredByRoad(x, z, -0.5)) hit++; if (C.coveredByRoad(x, z, -1.0)) deep++; }
+      res = hit / pts.length >= 0.12 || deep >= 1;   // 모서리 하나라도 도로 안쪽 1m 이상 파고들면 짓지 않는다
     }
     b._onRoad = res;
     return res;

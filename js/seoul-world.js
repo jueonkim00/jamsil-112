@@ -505,6 +505,28 @@
     }
     W.stats.supplemental=count;
   }
+  // 나무는 모든 건물·타워·주차장·거점이 자리를 잡은 뒤 마지막에 심는다: 구조물 위·바로 옆, 도로, 서로 겹치는 나무는 뺀다.
+  W.plantTrees=function(){
+    const cand=W.treeCand||[];W.treeCand=null;
+    const CELL=40,hash=new Map(),key=(x,z)=>((x/CELL)|0)*100003+((z/CELL)|0);
+    const rects=[];
+    const add=r=>{rects.push(r);for(let x=Math.floor((r[0]-6)/CELL);x<=Math.floor((r[1]+6)/CELL);x++)for(let z=Math.floor((r[2]-6)/CELL);z<=Math.floor((r[3]+6)/CELL);z++){const k=x*100003+z;(hash.get(k)||hash.set(k,[]).get(k)).push(r);}};
+    const Ec=SG.economy,P=SG.parking;
+    if(Ec&&Ec.kit)for(const r of Ec.kit.bb)add(r);
+    if(P){for(const l of P.lots)add([l.x-15,l.x+15,l.z-9,l.z+9]);for(const s of P.structs)add([s.x0,s.x1,s.z0,s.z1]);}
+    const placed=new Map();let n=0;
+    for(const [x,y,z,size] of cand){
+      const cell=hash.get(key(x,z));let bad=false;
+      if(cell)for(const r of cell)if(x>r[0]-2.2&&x<r[1]+2.2&&z>r[2]-2.2&&z<r[3]+2.2){bad=true;break;}
+      if(bad)continue;
+      const k=key(x,z);let near=false;
+      for(let dx=-1;dx<=1&&!near;dx++)for(let dz=-1;dz<=1&&!near;dz++){const q=placed.get(k+dx*100003+dz);if(q)for(const t of q)if(Math.hypot(t[0]-x,t[1]-z)<4.4){near=true;break;}}
+      if(near)continue;
+      (placed.get(k)||placed.set(k,[]).get(k)).push([x,z]);
+      W.tree(x,y,z,size,++n);
+    }
+    W.stats.trees=n;
+  };
   W.buildDetails=function(){
     fillGaps();
     // 잠실 포크: 남산 숲 대신 도로변·공터 가로수를 지도 범위 전체에 심는다
@@ -520,7 +542,7 @@
       if(random()>density)continue;
       if(C.pushOut(x,z,1.2,y-1,y+6))continue;
       if(near&&nd<2.6)continue;
-      W.tree(x,y,z,random.range(1.7,2.7),++treeCount);
+      (W.treeCand||(W.treeCand=[])).push([x,y,z,random.range(1.7,2.7)]);treeCount++;
     }
     W.stats.trees=treeCount;W.stats.tunnelBores=tunnels.size;
     if(SG.lotte)SG.lotte.build();

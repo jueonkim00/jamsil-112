@@ -4,7 +4,7 @@
   'use strict';
   const SG = window.SG, C = SG.city, W = SG.world;
   const P = SG.parking = { structs: [], towers: [] };
-  const H = 3.2, HW = 9, HD = 12, BX0 = 4.7, BX1 = 8.9, RZ0 = -8, RZ1 = 10;   // 층고·반폭·반깊이·램프 폭 범위·램프 시작/끝(z)
+  const H = 4.6, HW = 14, HD = 22, BX0 = 7.6, BX1 = 13.2, RZ0 = -15, RZ1 = 15;   // 층고·반폭·반깊이·램프 폭 범위·램프 시작/끝(z)
 
   P.surfaceY = function (x, z, yRef) {
     if (yRef === undefined || !P.structs.length) return null;
@@ -28,7 +28,7 @@
     const g = W.chunk(s.cx, s.cz, 'street');
     const corner = (a, b) => [wp(s, a, b)], surf = [];
     const poly = (lx0, lz0, lx1, lz1, y0, y1) => { const a = wp(s, lx0, lz0), b = wp(s, lx1, lz1); return C.addBox(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), s.y + y0, s.y + y1); };
-    const floors = 3, STONE = 0xa7adb5, SLAB = 0x8a9099, DARK = 0x2a2d33, ROOF = 0xd9a21b;
+    const floors = 4, STONE = 0xa7adb5, SLAB = 0x8a9099, DARK = 0x2a2d33, ROOF = 0xd9a21b;
     // 슬래브: f층 바닥. 홀수 층은 동쪽 램프(A), 짝수 층은 서쪽 램프(B)가 뚫고 올라온다 (그 구멍은 비워 둔다).
     const slab = (f, holeEast) => {
       const y = f * H, parts = holeEast
@@ -60,21 +60,22 @@
     g.solid(0x5a5f66); box(g, s, -HW, -0.05, -HD, HW, 0.1, HD, 63);
     g.solid(DARK); box(g, s, -HW, 0.1, -HD, HW, floors * H + 1.05, -HD + 0.3, 63); box(g, s, -HW, 0.1, -HD, -HW + 0.3, floors * H + 1.05, HD, 63); box(g, s, HW - 0.3, 0.1, -HD, HW, floors * H + 1.05, HD, 63);
     poly(-HW, -HD, HW, -HD + 0.3, 0, H); poly(-HW, -HD, -HW + 0.3, HD, 0, H); poly(HW - 0.3, -HD, HW, HD, 0, H);
-    g.solid(0xc3c8ce); for (const x of [-HW + 0.3, -BX0 - 0.2, BX0 + 0.2, HW - 0.3]) { box(g, s, x - 0.3, 0.1, HD - 0.6, x + 0.3, floors * H, HD - 0.1, 63); poly(x - 0.3, HD - 0.6, x + 0.3, HD - 0.1, 0, H); }
-    slab(1, true); slab(2, false); slab(3, true);
+    g.solid(0xc3c8ce); for (const x of [-HW + 0.3, -BX0 - 0.2, BX0 + 0.2, HW - 0.3, -3.5, 3.5]) { box(g, s, x - 0.3, 0.1, HD - 0.6, x + 0.3, floors * H, HD - 0.1, 63); poly(x - 0.3, HD - 0.6, x + 0.3, HD - 0.1, 0, H); }
+    slab(1, true); slab(2, false); slab(3, true); slab(4, false);
     ramp(BX0, BX1, RZ1, RZ0, 0, H);            // A: 1층 → 2층(=H), 앞→뒤
     ramp(-BX1, -BX0, RZ0, RZ1, H, 2 * H);      // B: H → 2H, 뒤→앞
     ramp(BX0, BX1, RZ1, RZ0, 2 * H, 3 * H);    // A': 2H → 3H, 앞→뒤
+    ramp(-BX1, -BX0, RZ0, RZ1, 3 * H, 4 * H);  // B': 3H → 4H, 뒤→앞
     g.solid(ROOF); box(g, s, -HW - 0.2, floors * H + 1.05, -HD - 0.2, HW + 0.2, floors * H + 1.4, HD + 0.2, 63);   // 옥상 가장자리 띠
-    sign(g, s, tex, 0, (floors - 1) * H + 1.9, HD + 0.06, 8, 0.95);
-    // 주차칸(평행 주차): 층마다 2열 x 2칸 + 1층
-    const stalls = [];
-    for (let f = 0; f <= floors; f++) for (const sx of [-3.1, 3.1]) for (const sz of [-3.4, 3.4]) { const p = wp(s, sx, sz); stalls.push({ x: p[0], z: p[1], y: s.y + f * H, yaw: Math.atan2(s.fx, s.fz) + (sx > 0 ? 0 : Math.PI), floor: f, car: null }); }
-    for (let f = 1; f <= floors; f++) { g.solid(0xe8e4d6); for (const x of [-4.3, -1.9, 1.9, 4.3]) box(g, s, x - 0.05, f * H, -6.6, x + 0.05, f * H + 0.02, 6.6, 63); }
+    sign(g, s, tex, 0, (floors - 1) * H + 2.4, HD + 0.06, 13, 1.5);
+    // 주차칸: 층마다 2열 x 5칸. 1층은 문 쪽(앞) 4칸x2열만 쓰고 바로 나갈 수 있게 전부 도로 쪽을 본다.
+    const stalls = [], rows = [-10.5, -6, -1.5, 3, 7.5, 12], fwd = Math.atan2(s.fx, s.fz);
+    for (let f = 0; f <= floors; f++) for (const sx of [-4.4, 4.4]) for (const sz of (f === 0 ? rows.slice(2) : rows.slice(0, 5))) { const p = wp(s, sx, sz); stalls.push({ x: p[0], z: p[1], y: s.y + f * H, yaw: f === 0 ? fwd : fwd + (sx > 0 ? 0 : Math.PI), floor: f, lz: sz, car: null }); }
+    for (let f = 0; f <= floors; f++) { g.solid(0xe8e4d6); const z0 = f === 0 ? -3.7 : -12.8, z1 = f === 0 ? 14.3 : 9.8; for (const x of [-6.9, -5.8, -3.0, 3.0, 5.8, 6.9]) box(g, s, x - 0.05, f * H + (f ? 0 : 0.1), z0, x + 0.05, f * H + (f ? 0.02 : 0.12), z1, 63); }
     const a = wp(s, -HW, -HD), b = wp(s, HW, HD), x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), z0 = Math.min(a[1], b[1]), z1 = Math.max(a[1], b[1]);
     P.structs.push({ s, x0, x1, z0, z1, surf });
     bb.push([x0 - 5, x1 + 5, z0 - 5, z1 + 5]);
-    const gate = wp(s, 0, HD + 4), inside = wp(s, 0, 0), ramp0 = wp(s, (BX0 + BX1) / 2, RZ1);
+    const gate = wp(s, 0, HD + 5), inside = wp(s, 0, 0), ramp0 = wp(s, (BX0 + BX1) / 2, RZ1);
     const T = { s, gate, inside, ramp0, stalls, x0, x1, z0, z1 }; P.towers.push(T); return T;
   };
 
@@ -82,7 +83,7 @@
   P.findBeside = function (kit, s0) {
     const { wp, blocked } = kit, R = SG.city;
     P.why = P.why || [];
-    for (const [off, lz] of [[31, -2], [-31, -2], [36, -2], [-36, -2], [44, -2], [-44, -2], [31, -10], [-31, -10], [36, -10], [-36, -10], [31, 8], [-31, 8], [0, -34], [0, -40], [52, -2], [-52, -2], [52, -12], [-52, -12]]) {
+    for (const [off, lz] of [[36, -2], [-36, -2], [36, -14], [-36, -14], [36, 10], [-36, 10], [44, -2], [-44, -2], [44, -14], [-44, -14], [44, 10], [-44, 10], [52, -2], [-52, -2], [52, -14], [-52, -14], [52, 10], [-52, 10], [62, -2], [-62, -2], [62, -14], [-62, -14], [62, 10], [-62, 10], [72, -2], [-72, -2], [72, -14], [-72, -14], [72, 10], [-72, 10], [0, -48], [0, -58], [0, -70]]) {
       const c = wp(s0, off, lz); let ok = true;
       for (let gx = -HW - 2; gx <= HW + 2 && ok; gx += 3) for (let gz = -HD - 2; gz <= HD + 4 && ok; gz += 3) {
         const p = wp({ cx: c[0], cz: c[1], fx: s0.fx, fz: s0.fz, rx: s0.rx, rz: s0.rz }, gx, gz);
@@ -99,7 +100,7 @@
   // 주차 중인 차는 삭제하지 않는다(keep). 플레이어가 타거나 파손돼 빈 칸이 되면 다시 지나가는 차가 들어와 채운다.
   P.lots = []; P.moving = [];
   const hyp = Math.hypot, rnd = Math.random;
-  const OKTYPE = ['sedan', 'sedan', 'compact', 'suv', 'taxi', 'sports'];
+  const OKTYPE = ['sedan', 'sedan', 'compact', 'suv', 'taxi', 'sports', 'van', 'hatch', 'hatch', 'ev', 'luxury', 'coupe'];
   P.buildLots = function (kit, SIGNS) {
     const { wp, box, sign, bb, frame, findSite } = kit, L = SG.city;
     const lm = SG.data && SG.data.map && SG.data.map.landmarks ? SG.data.map.landmarks[0] : (window.SEOUL_MAP && window.SEOUL_MAP.landmarks[0]);

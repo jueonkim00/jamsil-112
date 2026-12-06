@@ -13,7 +13,7 @@
   const RANKS = ['프로', '공격적', '폭력적', '사이코', '구제불능'], RT = [0, 12, 35, 80, 160];
   const HOMES = [{ name: '잠실 원룸', price: 3000000, cd: 600, col: 0x6d7f8f }, { name: '리센츠 아파트', price: 6000000, cd: 300, col: 0x8a6f4d }, { name: '잠실 엘스 펜트하우스', price: 9000000, cd: 120, col: 0x2f4f6f }];
   const GARAGE_FEE = 30000, GPS_TYPES = { sports: 1, suv: 1, racer: 1 };
-  const SELL = { compact: 1200000, sedan: 2200000, suv: 3600000, sports: 7500000, racer: 6500000, taxi: 1600000, evTaxi: 2800000, truck: 1500000, bus: 4000000, scooter: 700000 };
+  const SELL = { compact: 1200000, sedan: 2200000, suv: 3600000, sports: 7500000, racer: 6500000, taxi: 1600000, evTaxi: 2800000, truck: 1500000, bus: 4000000, scooter: 700000, van: 3800000, hatch: 1800000, luxury: 7000000, ev: 4200000, coupe: 3000000 };
   const OUTFITS = [[0xd9a21c, 0x27324c], [0x1b1c21, 0x1f2026], [0xb02a2a, 0x2a3a5a], [0xe8e8e4, 0x555a66], [0x2f6a4a, 0x2b2b2b], [0x2b4a9a, 0x1a1a22]];
   let outfit = 0, coolHot = 0, gpsT = 0, noteT = 0, dirty = false, saveT = 0, tipK = '';
 
@@ -117,13 +117,13 @@
   const okMain = sg => sg.component === C.mainComponent && !sg.tunnel && !sg.road.bridge;
   function addDepot(kind, name, s, c, o) {
     const door = wp(s, 0, o.doorLz), gate = o.gate || wp(s, 0, o.doorLz);
-    const d = { kind, name, s, x: s.cx, z: s.cz, y: s.y, road: { x: c.px, z: c.pz }, door: { x: door[0], z: door[1] }, gate: { x: gate[0], z: gate[1] }, bays: o.bays, stock: o.stock, cap: o.stock, cars: [], rt: 0, tower: !!o.tower, icon: o.icon };
+    const d = { kind, name, s, x: s.cx, z: s.cz, y: s.y, road: { x: c.px, z: c.pz }, door: { x: door[0], z: door[1] }, gate: { x: gate[0], z: gate[1] }, bays: o.bays, stock: o.stock, cap: o.stock, cars: [], rt: 0, tower: !!o.tower, icon: o.icon, tw: Ec._tw || null }; Ec._tw = null;
     { const ins = o.inside || gate; d.inside = { x: ins[0], z: ins[1] }; } Ec.depots.push(d); return d;
   }
   function rampTower(s) {   // 건물 옆에 차로 올라가 주차하는 램프형 주차타워를 짓는다 (자리가 없으면 null → 옛 장식 타워)
     const PK = SG.parking; if (!PK || !SIGNS.tower) return null;
-    const off = PK.findBeside(Ec.kit, s); if (off === null) return null;
-    const T2 = PK.build(Ec.kit, s, off[0], off[1], SIGNS.tower);
+    Ec._tw = null; const off = PK.findBeside(Ec.kit, s); if (off === null) return null;
+    const T2 = PK.build(Ec.kit, s, off[0], off[1], SIGNS.tower); Ec._tw = T2;
     return { gate: T2.gate, inside: T2.inside, T: T2 };
   }
   function tower(g, s, lx0, lz0, lx1, lz1, floors) {   // 주차타워: 층 슬래브·기둥·난간, 차는 앞 게이트로 들어가 보관된다
@@ -161,7 +161,7 @@
       let len = 0; for (let i = 1; i < pts.length; i++) len += hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
       if (len < 30) len = hyp(d.road.x - tx, d.road.z - tz) * 1.3;
       const spd = kind === 'ems' ? 15 : 20; let v = null, extra = 0;
-      if (len <= 900) { const k = d.cars.findIndex(c => c && !c.dead && c.ctrl === 'parked'); if (k >= 0) { v = d.cars.splice(k, 1)[0]; v.ctrl = 'police'; v.sleep = false; v.keep = true; } }
+      if (len <= 900) { let k = -1, bz = -1e9; d.cars.forEach((c, i) => { if (c && !c.dead && c.ctrl === 'parked' && (!c.stall || c.stall.floor === 0)) { const q = c.stall ? c.stall.lz : 0; if (q > bz) { bz = q; k = i; } } }); if (k >= 0) { v = d.cars.splice(k, 1)[0]; v.ctrl = 'police'; v.sleep = false; v.keep = true; } }
       if (!v) {
         let sx = d.road.x, sz = d.road.z;
         if (len > 900 && pts.length > 1) { let acc = 0, i = pts.length - 1; for (; i > 0; i--) { acc += hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (acc > 600) break; } sx = pts[i][0]; sz = pts[i][1]; extra = (len - 600) / spd; }
@@ -687,16 +687,35 @@
       Ec.depT = 1.4;
       for (const d of Ec.depots) {
         const dd = hyp(d.x - Pl.x, d.z - Pl.z); d.rt += 1.4; if (d.rt > 90 && d.stock < d.cap) { d.stock++; d.rt = 0; }
-        d.cars = d.cars.filter(c => c && !c.dead && c.ctrl === 'parked');
+        d.cars = d.cars.filter(c => { const ok = c && !c.dead && c.ctrl === 'parked'; if (!ok && c && c.stall) c.stall.car = null; return ok; });
         if (dd < 170) {
-          const want = Math.min(d.stock, d.bays.length);
+          if (d.tw && !d.fill) {   // 위층에는 일반 승용차도 실제로 올라가 서 있다
+            d.fill = true; d.civ = d.civ || [];
+            const kinds = ['sedan', 'sedan', 'compact', 'suv', 'hatch', 'ev', 'van', 'luxury', 'coupe', 'taxi'];
+            for (const q of d.tw.stalls) if (q.floor > 0 && !q.car && Math.random() < 0.5) { const v = V.spawn(kinds[(Math.random() * kinds.length) | 0], q.x, q.z, q.yaw, { ctrl: 'parked', y: q.y }); if (v) { v.keep = true; q.car = v; v.stall = q; d.civ.push(v); } }
+          }
+          const slots = d.tw ? d.tw.stalls : null, want = Math.min(d.stock, slots ? slots.length : d.bays.length);
+          if (slots && d.cars.length > want) {   // 출동으로 재고가 줄었으면 보이지 않을 때 위층 차부터 치운다
+            const top = d.cars.filter(c => c.stall && c.stall.floor > 0).sort((a, b) => b.stall.floor - a.stall.floor)[0];
+            if (top && !G.sphereVisible(top.x, top.y, top.z, 6)) { top.stall.car = null; V.remove(top); d.cars.splice(d.cars.indexOf(top), 1); }
+          }
           if (d.cars.length < want) {
+            if (slots) {
+              const st = slots.find(q => !q.car && !V.list.some(o => hyp(o.x - q.x, o.z - q.z) < 3.2 && Math.abs(o.y - q.y) < 2));
+              if (st) {
+                const spec = d.kind === 'police' ? ['police', {}] : d.kind === 'swat' ? ['suv', { paint: 0x181b20 }] : ['truck', { paint: 0xf6f7f9, amb: true }];
+                const v = V.spawn(spec[0], st.x, st.z, st.yaw, Object.assign({ ctrl: 'parked', y: st.y }, spec[1]));
+                if (v) { v.keep = true; v.stall = st; st.car = v; v.depot = d; if (d.kind === 'ems') v.name = '119 구급차'; d.cars.push(v); }
+              }
+            } else {
             const used = new Set(d.cars.map(c => c.bay)); const bi = d.bays.findIndex((b, i) => !used.has(i) && !V.list.some(o => hyp(o.x - b[0], o.z - b[1]) < 5));
             if (bi >= 0) { const b = d.bays[bi], yaw = Math.atan2(d.s.fx, d.s.fz);
               const v = d.kind === 'police' ? V.spawn('police', b[0], b[1], yaw, { ctrl: 'parked', y: d.y }) : d.kind === 'swat' ? V.spawn('suv', b[0], b[1], yaw, { ctrl: 'parked', y: d.y, paint: 0x181b20 }) : V.spawn('truck', b[0], b[1], yaw, { ctrl: 'parked', y: d.y, paint: 0xf6f7f9, amb: true });
               if (v) { v.keep = true; v.bay = bi; v.depot = d; if (d.kind === 'ems') v.name = '119 구급차'; d.cars.push(v); } }
+            }
           }
-        } else if (dd > 340 && d.cars.length) { for (const v of d.cars) if (!v.dead) V.remove(v); d.cars = []; }
+        } else if (dd > 340 && d.civ && d.civ.length) { for (const v of d.civ) { if (v.stall) v.stall.car = null; if (!v.dead && !v.used) V.remove(v); } d.civ = []; d.fill = false; }
+        if (dd > 340 && d.cars.length) { for (const v of d.cars) { if (v.stall) v.stall.car = null; if (!v.dead) V.remove(v); } d.cars = []; }
       }
     }
     if (Ec.el) Ec.el.style.display = 'none';
