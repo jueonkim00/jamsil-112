@@ -401,7 +401,7 @@
     for (const h of Ec.homes) L.push({ g: '집', n: HOMES[h.hi].name + (Ec.owned[h.hi] ? ' (내 집)' : ' · ' + won(HOMES[h.hi].price)), x: h.door.x, z: h.door.z });
     if (Ec.garage) L.push({ g: '차량 서비스', n: '스피드 카센터 (GPS 제거)', x: Ec.garage.zone.x, z: Ec.garage.zone.z });
     for (const d of Ec.depots) L.push({ g: '병원·경찰서', n: d.name + (d === Ec.hospital ? ' (응급실)' : d.kind === 'police' ? (d === Ec.station ? ' (경찰서)' : '') : d.kind === 'swat' ? ' (특공대)' : d === Ec.hospital ? '' : ''), x: d.door.x, z: d.door.z });
-    if (Ec.fence) L.push({ g: '차량 서비스', n: '중고차 매입소 (장물)', x: Ec.fence.zone.x, z: Ec.fence.zone.z });
+    if (Ec.fence) L.push({ g: '차량 서비스', n: '중고차 매입소', x: Ec.fence.zone.x, z: Ec.fence.zone.z });
     if (SG.circuit && SG.circuit.facility) L.push(SG.circuit.facility());
     L.forEach((f, i) => { f.id = i; f.d = dist2(f.x, f.z); });
     return L;
@@ -620,12 +620,12 @@
           break;
         }
       }
-      if (!Pl.veh && Ec.fence && near(Ec.fence.zone.x, Ec.fence.zone.z, 9)) tip = '중고차 매입소 · 훔친 차를 타고 와서 세워야 해요';
+      if (!Pl.veh && Ec.fence && near(Ec.fence.zone.x, Ec.fence.zone.z, 9)) tip = '중고차 매입소 · 차를 타고 와서 세워야 해요';
       if (!Pl.veh && Ec.garage && near(Ec.garage.zone.x, Ec.garage.zone.z, 9)) tip = '스피드 카센터 · 차를 타고 와서 세워야 해요';
       if (!Pl.veh) { /* 도보 안내 위에서 처리 */ } else if (Math.abs(v.spd) < 3) {
         const gz = Ec.garage && Ec.garage.zone, fz = Ec.fence && Ec.fence.zone;
         if (gz && near(gz.x, gz.z, 7)) { tip = 'E · 카센터 입고 · GPS 제거·도색·수배 정보 초기화 ' + won(GARAGE_FEE); act = garageIn; }
-        else if (fz && near(fz.x, fz.z, 7) && v.stolen) { tip = 'E · 장물 판매 ' + won(price(v)) + (v.gps ? ' (GPS 제거 필요)' : ''); act = fenceSell; }
+        else if (fz && near(fz.x, fz.z, 7)) { tip = 'E · ' + (v.stolen ? '장물 판매 ' : '중고차 매각 ') + won(price(v)) + (v.stolen && v.gps ? ' (GPS 제거 필요)' : ''); act = fenceSell; }
       }
     }
     if (tip && H && !(Ec.stores.some(s => s.rob))) H.tip(tip, 0.15);
@@ -635,7 +635,7 @@
     // 저장
     saveT -= dt; if (dirty && saveT <= 0) { saveT = 5; Ec.save(); }
   };
-  const price = v => Math.round((SELL[v.type] || 1500000) * 0.35 / 10000) * 10000;
+  const price = v => Math.round((SELL[v.type] || 1500000) * (v.stolen ? 0.35 : 0.5) / 10000) * 10000;   // 장물은 35%, 정상 차량은 50%
   function garageIn() {
     const v = Pl.veh;
     if (Po.level > 0 && Po.seen) { H.toast('경찰이 보고 있어서 입고할 수 없다', 'bad'); sfx('deny'); return; }
@@ -646,10 +646,11 @@
   }
   function fenceSell() {
     const v = Pl.veh;
-    if (v.gps) { H.toast('GPS가 달린 차는 안 받는다 · 카센터에서 먼저 떼고 와', 'bad'); sfx('deny'); return; }
-    if (Po.level > 0) { H.toast('수배 중엔 거래 안 한다', 'bad'); sfx('deny'); return; }
-    const p = price(v); Pl.exit(true); V.remove(v); payIn(p); sfx('cash');
-    H.banner('장물 판매', '+' + won(p), 3, '#ffcb80');
+    if (v.stolen && v.gps) { H.toast('GPS가 달린 차는 안 받는다 · 카센터에서 먼저 떼고 와', 'bad'); sfx('deny'); return; }
+    if (v.stolen && Po.level > 0) { H.toast('수배 중엔 거래 안 한다', 'bad'); sfx('deny'); return; }
+    const p = price(v);
+    if (SG.jobs && SG.jobs.job) SG.jobs.cancel(); Pl.exit(true); V.remove(v); payIn(p); sfx('cash');
+    H.banner(v.stolen ? '장물 판매' : '중고차 매각', '+' + won(p), 3, '#ffcb80');
   }
 
   // ---------- 월드 표시 ----------
