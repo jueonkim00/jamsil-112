@@ -247,6 +247,7 @@
   Pl.camera = function (dt) {
     const c = G.cam, v = Pl.veh;
     if(SG.gateWalk.camera(c))return;
+    if(SG.prison&&SG.prison.camera(c))return;
     const bus=SG.missions.job;
     if(bus?.type==='bus' && bus.phase!=='approach'){SG.busDuty.camera(bus,c);return;}
     if(SG.busDuty.inCab(v)){SG.busCab.camera(v,c);return;}
@@ -290,6 +291,7 @@
     if (SG.combat) SG.combat.camAdjust(c, dt);
   };
   Pl.draw = function () {
+    if (SG.prison && SG.prison.hidePlayer) return;
     if (SG.postcards.active || SG.banpo.performing || SG.missions.job?.type==='hotteok') return;
     if (SG.gateWalk.view || Pl.veh || (SG.combat && SG.combat.aimK > 0.85) || (Pl.cableRide && Pl.cableRide.stage!=='wait') || SG.app.state !== 'play') return;
     const pose = SG.combat && SG.combat.armed ? 10 : Pl.carry === 'basket' ? 5 : Pl.carry==='film' ? 6 : Pl.carry==='print' ? 7 : Pl.carry ? 4 : 0;

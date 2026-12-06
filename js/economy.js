@@ -62,9 +62,9 @@
     return { cx: x, cz: z, fx, fz, rx: -fz, rz: fx, y };
   }
   const wp = (s, lx, lz) => [s.cx + s.rx * lx + s.fx * lz, s.cz + s.rz * lx + s.fz * lz];
-  function box(g, s, lx0, y0, lz0, lx1, y1, lz1) {
+  function box(g, s, lx0, y0, lz0, lx1, y1, lz1, faces) {
     const a = wp(s, lx0, lz0), b = wp(s, lx1, lz1);
-    g.box(Math.min(a[0], b[0]), s.y + y0, Math.min(a[1], b[1]), Math.max(a[0], b[0]), s.y + y1, Math.max(a[1], b[1]));
+    g.box(Math.min(a[0], b[0]), s.y + y0, Math.min(a[1], b[1]), Math.max(a[0], b[0]), s.y + y1, Math.max(a[1], b[1]), faces);
   }
   function sign(g, s, rec, lx, y, lz, w, h) { const p = wp(s, lx, lz); W.sign(g, rec, p[0], s.y + y, p[1], w, h, s.fx, s.fz); }
   const SIGNS = {};
@@ -99,6 +99,7 @@
     }
     return null;
   }
+  Ec.kit = { findSite, frame, wp, box, sign, bb, blocked };   // 교도소(prison.js)가 같은 도구로 건물을 짓는다
   function placeHospital() { const f = findSite(HOSP0.x, HOSP0.z, 0, 1800, 17, [27, 33, 40]); if (f) buildHospital(f.s, f.c); }
   function placeStation() { const L = map.landmarks[0], f = findSite(L.p[0], -L.p[1], 380, 1500, 14, [22, 28, 35]); if (f) buildStation(f.s, f.c); }
 

@@ -485,6 +485,7 @@
   }
   function serve() {
     const A = Cb.A; A.busy = true; el.arrestBtns.innerHTML = ''; const total = A.years, t0 = performance.now(), dur = total > 0 ? 3600 : 600;
+    if (total > 0 && SG.prison && SG.prison.ready && SG.prison.begin({ years: total, fmt: fmtYears }, () => release('served'))) { el.arrest.classList.add('hide'); return; }   // 교도소 연출(호송→입소→감방→출소)
     const tick = setInterval(() => {
       const k = Math.min(1, (performance.now() - t0) / dur);
       el.arrestSum.innerHTML = '<b>' + (total > 0 ? '수감 중…' : '석방 절차…') + '</b> ' + (total > 0 ? fmtYears(total * k).replace('징역 ', '') + ' 경과' : '') + '<small>교도소 · 시간이 빠르게 흐릅니다</small>';

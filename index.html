@@ -516,6 +516,14 @@ body #hpbar > * { border-radius: 2px; }
 #tprofile .tp-id small { display: block; color: var(--mut); font-size: 11px; letter-spacing: .08em; } #tprofile .tp-id strong { display: block; font-size: 20px; font-weight: 700; margin: 2px 0 4px; } #tprofile .tp-id em { font-style: normal; color: var(--mut); font-size: 12px; }
 #tprofile .tp-rows > div { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; color: var(--mut); } #tprofile .tp-rows b { color: var(--txt); font-weight: 600; }
 @media (max-width: 980px) { #tprofile { display: none; } }
+/* 교도소 연출 */
+#prisonhud { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: none; font-family: "Inter","Noto Sans KR",sans-serif; }
+body.inprison #prisonhud { display: block; }
+body.inprison #hud, body.inprison #khint, body.inprison #viewname, body.inprison #toasts, body.inprison #tipbox, body.inprison #speedo, body.inprison #prompt { display: none !important; }
+#prisonhud .pbar { position: absolute; left: 0; right: 0; height: 9vh; background: #000; } #prisonhud .pbar.t { top: 0; } #prisonhud .pbar.b { bottom: 0; }
+#prisonhud .pbox { position: absolute; left: 6vw; bottom: calc(9vh + 26px); max-width: 520px; color: var(--txt); text-shadow: 0 1px 12px rgba(0,0,0,.7); }
+#prisonhud small { display: block; color: var(--acc); font-size: 12px; letter-spacing: .16em; margin-bottom: 4px; } #prisonhud strong { display: block; font-size: 26px; font-weight: 700; letter-spacing: -.01em; } #prisonhud em { display: block; font-style: normal; color: #c4ccda; font-size: 14px; margin-top: 4px; }
+#prisonhud .ptrack { margin-top: 12px; width: 260px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.2); } #prisonhud .ptrack i { display: block; height: 100%; width: 0; background: var(--acc); border-radius: 2px; transition: width .2s linear; }
 </style>
 </head>
 <body>
@@ -643,6 +651,7 @@ body #hpbar > * { border-radius: 2px; }
 <script src="js/circuit.js"></script>
 <script src="js/law.js"></script>
 <script src="js/jobs.js"></script>
+<script src="js/prison.js"></script>
 <script src="js/titlemenu.js"></script>
 <script src="js/game-stub.js"></script>
 <script src="js/hud.js"></script>
