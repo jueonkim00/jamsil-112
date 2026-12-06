@@ -534,6 +534,7 @@
   };
   C.inTunnel = (x, z, yRef) => !!C.tunnelAt(x, z, yRef);
   C.groundY = function (x, z, yRef) {
+    if (SG.parking) { const pk = SG.parking.surfaceY(x, z, yRef); if (pk !== null) return pk; }   // 주차타워 층·램프
     const deck = bridgeY(x, z, yRef);
     if (deck > -Infinity) return deck;
     if (SG.stream) {
@@ -832,8 +833,15 @@
           max = count;
           C.mainComponent = comp;
         }
+        (C.compSize || (C.compSize = []))[comp] = count;
         comp++;
       }
+    // 아우토반: 올림픽대로와 그와 이어진 고립된 간선(trunk) 구간. 속도 무제한, 봇이 플레이어 속도에 근접해 달린다.
+    C.autobahnLen = 0;
+    for (const s of C.segments) {
+      s.autobahn = s.road.t === 'trunk' && !s.tunnel && (s.road.n === '올림픽대로' || (s.component !== C.mainComponent && (C.compSize[s.component] || 0) >= 40));
+      if (s.autobahn) { s.road.autobahn = true; s.limit = 150; C.autobahnLen += s.len; }
+    }
     for (const n of C.nodes) {
       const land = n.links.find(s => !s.road.bridge && !s.tunnel);
       const bridges = n.links.filter(s => s.road.bridge);

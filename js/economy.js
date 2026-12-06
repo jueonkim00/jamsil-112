@@ -120,6 +120,12 @@
     const d = { kind, name, s, x: s.cx, z: s.cz, y: s.y, road: { x: c.px, z: c.pz }, door: { x: door[0], z: door[1] }, gate: { x: gate[0], z: gate[1] }, bays: o.bays, stock: o.stock, cap: o.stock, cars: [], rt: 0, tower: !!o.tower, icon: o.icon };
     { const ins = o.inside || gate; d.inside = { x: ins[0], z: ins[1] }; } Ec.depots.push(d); return d;
   }
+  function rampTower(s) {   // 건물 옆에 차로 올라가 주차하는 램프형 주차타워를 짓는다 (자리가 없으면 null → 옛 장식 타워)
+    const PK = SG.parking; if (!PK || !SIGNS.tower) return null;
+    const off = PK.findBeside(Ec.kit, s); if (off === null) return null;
+    const T2 = PK.build(Ec.kit, s, off[0], off[1], SIGNS.tower);
+    return { gate: T2.gate, inside: T2.inside, T: T2 };
+  }
   function tower(g, s, lx0, lz0, lx1, lz1, floors) {   // 주차타워: 층 슬래브·기둥·난간, 차는 앞 게이트로 들어가 보관된다
     const h = 3.5, cx = (lx0 + lx1) / 2;
     g.solid(0x2a2d33); box(g, s, lx0 + 0.3, 0.1, lz0 + 0.3, lx1 - 0.3, floors * h, lz0 + 0.7);
@@ -189,8 +195,8 @@
     C.addBox(Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), s.y, s.y + 22, true);
     const hx0 = Math.min(p0[0], p1[0]) - 17, hx1 = Math.max(p0[0], p1[0]) + 17, hz0 = Math.min(p0[1], p1[1]) - 17, hz1 = Math.max(p0[1], p1[1]) + 17;
     bb.push([hx0, hx1, hz0, hz1]);
-    const gate = tower(g, s, 19, -9, 31, 3, 4);
-    Ec.hospital = addDepot('ems', '서울아산병원', s, c, { doorLz: 11, gate, inside: tower.inside, bays: [wp(s, -10, 10.5), wp(s, 10, 10.5), wp(s, 13, 10.5)], stock: 4, tower: true });
+    const rt = rampTower(s), gate = rt ? rt.gate : tower(g, s, 19, -9, 31, 3, 4), insideP = rt ? rt.inside : tower.inside;
+    Ec.hospital = addDepot('ems', '서울아산병원', s, c, { doorLz: 11, gate, inside: insideP, bays: [wp(s, -10, 10.5), wp(s, 10, 10.5), wp(s, 13, 10.5)], stock: 4, tower: true });
   }
   function buildStation(s, c) {
     const g = W.chunk(s.cx, s.cz, 'street');
@@ -207,8 +213,8 @@
     const p0 = wp(s, -11, -9), p1 = wp(s, 11, 2);
     C.addBox(Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), s.y, s.y + 11.5, true);
     bb.push([Math.min(p0[0], p1[0]) - 14, Math.max(p0[0], p1[0]) + 14, Math.min(p0[1], p1[1]) - 14, Math.max(p0[1], p1[1]) + 14]);
-    const gate = tower(g, s, 14, -8, 25, 2, 4);
-    Ec.station = addDepot('police', '송파경찰서', s, c, { doorLz: 4.4, gate, inside: tower.inside, bays: [wp(s, -9, 8.5), wp(s, 9, 8.5), wp(s, 6, 8.5)], stock: 7, tower: true });
+    const rt = rampTower(s), gate = rt ? rt.gate : tower(g, s, 14, -8, 25, 2, 4), insideP = rt ? rt.inside : tower.inside;
+    Ec.station = addDepot('police', '송파경찰서', s, c, { doorLz: 4.4, gate, inside: insideP, bays: [wp(s, -9, 8.5), wp(s, 9, 8.5), wp(s, 6, 8.5)], stock: 7, tower: true });
   }
 
   function buildPost(s, c, name) {   // 파출소: 작은 2층 + 차고
@@ -235,8 +241,8 @@
     const p0 = wp(s, -8, -7), p1 = wp(s, 8, 1);
     C.addBox(Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), s.y, s.y + 8.1, true);
     bb.push([Math.min(p0[0], p1[0]) - 10, Math.max(p0[0], p1[0]) + 10, Math.min(p0[1], p1[1]) - 10, Math.max(p0[1], p1[1]) + 10]);
-    const gate = tower(g, s, 12, -6, 22, 1, 3);
-    addDepot('ems', name, s, c, { doorLz: 3, gate, inside: tower.inside, bays: [wp(s, -4, 5.5), wp(s, 4, 5.5)], stock: 3, tower: true });
+    const rt = rampTower(s), gate = rt ? rt.gate : tower(g, s, 12, -6, 22, 1, 3), insideP = rt ? rt.inside : tower.inside;
+    addDepot('ems', name, s, c, { doorLz: 3, gate, inside: insideP, bays: [wp(s, -4, 5.5), wp(s, 4, 5.5)], stock: 3, tower: true });
   }
   const signCache = {};
   function makeSign(key, title, bg, fg, sub) { return signCache[key] || (signCache[key] = T.plain('wide', 'ec_' + key, title, bg, fg, sub)); }
@@ -264,8 +270,8 @@
     const p0 = wp(s, -11, -8), p1 = wp(s, 11, 1);
     C.addBox(Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), s.y, s.y + 9.2, true);
     bb.push([Math.min(p0[0], p1[0]) - 10, Math.max(p0[0], p1[0]) + 10, Math.min(p0[1], p1[1]) - 10, Math.max(p0[1], p1[1]) + 10]);
-    const gate = tower(g, s, 15, -7, 27, 2, 3);
-    addDepot('swat', name, s, c, { doorLz: 4, gate, inside: tower.inside, bays: [wp(s, -7, 7), wp(s, 7, 7)], stock: 3, tower: true });
+    const rt = rampTower(s), gate = rt ? rt.gate : tower(g, s, 15, -7, 27, 2, 3), insideP = rt ? rt.inside : tower.inside;
+    addDepot('swat', name, s, c, { doorLz: 4, gate, inside: insideP, bays: [wp(s, -7, 7), wp(s, 7, 7)], stock: 3, tower: true });
   }
   function placeSwat() {   // 한쪽 외곽에 둔다: 출동에 시간이 걸리는 대신 특공대답게 중무장
     const L = map.landmarks[0], lx = L.p[0], lz = -L.p[1];
@@ -424,6 +430,8 @@
     SIGNS.fence = T.plain('wide', 'ec_fence', '중고차 매입', '#35506b', '#ffe9a8', '현금 즉시 지급');
     for (const b of BRANDS) T.storeBand(b);
     try { placeStatic(); } catch (e) { console.error('economy placeStatic', e); }
+    SIGNS.lot = T.plain('wide', 'ec_lot', '공영주차장', '#1f4f8f', '#ffffff', 'P · 무료');
+    try { if (SG.parking) SG.parking.buildLots(Ec.kit, SIGNS); } catch (e) { console.error('parking lots', e); }
   };
 
   // ---------- 초기화·훅 ----------

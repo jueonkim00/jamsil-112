@@ -32,7 +32,7 @@
         p.v = null;
       }
       const d = Math.hypot(x - p.x, z - p.z);
-      if (p.v && d > 420 && !p.v.keep) {
+      if (p.v && d > 420 && !p.v.keep && !G.sphereVisible(p.v.x, p.v.y, p.v.z, 6)) {
         V.remove(p.v);
         p.v = null;
       }
@@ -52,10 +52,19 @@
       }
     }
     for (const v of [...V.list])
-      if (v.ctrl === 'parked' && !v.keep && (!v.poi || v.poi.v !== v) && (v.sunk || Math.hypot(v.x - x, v.z - z) > 480))
+      if (v.ctrl === 'parked' && !v.keep && (!v.poi || v.poi.v !== v) && (v.sunk || (Math.hypot(v.x - x, v.z - z) > 480 && !G.sphereVisible(v.x, v.y, v.z, 6))))
         V.remove(v);
   }
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  // 주차장에서 나온 차를 도로 차로 흐름에 합류시킨다.
+  T.adopt = function (v, seg, sign, dist) {
+    const ai = { dist: SG.clamp(dist, 2, seg.len - 2), cruise: 0.9 + Math.random() * 0.3, recover: 0, type: (v.spec && v.spec.key) || 'sedan', inner: false };
+    setLeg(ai, seg, sign > 0 ? seg.a : seg.b);
+    const o = C.nodes[sign > 0 ? seg.a : seg.b];
+    ai.ox = v.x - (o.x + ai.dx * ai.dist); ai.oz = v.z - (o.z + ai.dz * ai.dist);
+    v.ai = ai; v.kin = true; v.ctrl = 'ai'; v.sleep = false; v.in.brk = 0; v.spd = Math.max(v.spd, 4);
+    T.cars.push(v);
+  };
   const types = [
     'sedan',
     'sedan',
@@ -73,7 +82,8 @@
     'bus',
     'police',
   ];
-  const lane = (s) => Math.max(0.9, Math.min(s.hw - 1.15, s.hw * 0.52));
+  // 폭 13m 이상 도로는 도색된 차선(중앙선·0.51hw 차선)이 있는 편도 2차로: 각 차로의 한가운데로 달린다.
+  const lane = (s, ai) => (s.road.w >= 13 && ai ? s.hw * (ai.inner ? 0.255 : 0.755) : Math.max(0.9, Math.min(s.hw - 1.15, s.hw * 0.52)));
   function chooseNext(s, to, type) {
     const sign=s.b===to?1:-1;
     const opts=C.nodes[to].links.filter(q=>q!==s && C.canDriveFrom(q,to) &&
@@ -119,7 +129,7 @@
     const p = C.nearestRoadPoint(
       x + Math.sin(ang) * r,
       z + Math.cos(ang) * r,
-      (s) => s.len > 24 && (!s.tunnel || underground),
+      (s) => s.len > 24 && (C.compSize[s.component] || 0) >= 40 && (!s.tunnel || underground),
     );
     if (!p) return;
     const d = Math.hypot(x - p.x, z - p.z);
@@ -127,10 +137,10 @@
     const s = p.seg,
       sign = !s.oneWay && Math.random() < 0.5 ? -1 : 1,
       dist = SG.clamp((sign > 0 ? p.t : 1 - p.t) * s.len, 7, s.len - 7);
-    const ai = { dist, cruise: 0.9 + Math.random() * 0.3, recover: 0, type: pick(types) };
+    const ai = { dist, cruise: 0.9 + Math.random() * 0.3, recover: 0, type: pick(types), inner: Math.random() < 0.4 };
     setLeg(ai, s, sign > 0 ? s.a : s.b);
     const o = C.nodes[sign > 0 ? s.a : s.b],
-      off = lane(s),
+      off = lane(s, ai),
       px = o.x + ai.dx * dist - ai.dz * off,
       pz = o.z + ai.dz * dist + ai.dx * off;
     if (V.list.some((v) => Math.hypot(v.x - px, v.z - pz) < 12) || C.pushOut(px, pz, 0.9, p.y + 0.3, p.y + 1.4)) return;
@@ -158,6 +168,7 @@
       scanParked(x, z);
       T.scanT = A.t;
     }
+    if (SG.parking && SG.parking.update) SG.parking.update(dt, x, z);
     const cap = Math.round(T.max * (T.scale ?? 1) * (SG.env.tod < 5 ? 0.5 : 1));
     for (let i = 0; i < (T.force > 0 ? 6 : 2) && T.cars.length < cap; i++) spawn(x, z, T.force > 0);
     if (T.force > 0) T.force--;
@@ -165,7 +176,7 @@
       const v = T.cars[i],
         ai = v.ai,
         far = Math.hypot(v.x - x, v.z - z);
-      if (!ai || v.dead || far > 350 || v.sunk) {
+      if (!ai || v.dead || (far > 350 && (far > 520 || !G.sphereVisible(v.x, v.y, v.z, 6))) || v.sunk) {
         T.cars.splice(i, 1);
         if (ai && !v.dead) V.remove(v);
         continue;
@@ -186,6 +197,10 @@
       const s=ai.seg,rem=s.len-ai.dist;
       const stopGap=distanceToRed(ai,rem,v.spd,v.spec.len,A.t);
       let desired = (s.limit / 3.6) * ai.cruise;
+      if (s.autobahn) {   // 아우토반: 플레이어 차량 최고속도의 약 90~97%로 달린다 (플레이어가 조금 더 빠르다)
+        const ref = play && pl.veh ? pl.veh.spec.maxSpd : 44;
+        desired = Math.min(ref, v.spec.maxSpd) * (0.9 + (ai.cruise - 0.9) * 0.23);
+      }
       desired=Math.min(desired,Math.sqrt(7*stopGap));
       if (ai.next && rem < 17) {
         const k = ai.next.a === ai.to ? 1 : -1;
@@ -219,12 +234,18 @@
         setLeg(ai,ai.next,ai.to);
       }
       if(ai.dist>=ai.seg.len){
-        T.cars.splice(i,1);V.remove(v);continue;
+        const sg=ai.seg;
+        if(!sg.oneWay){   // 막다른 길: 사라지지 않고 U턴해서 되돌아간다
+          const from=ai.to;ai.sign=-ai.sign;ai.to=ai.sign>0?sg.b:sg.a;ai.dx=-ai.dx;ai.dz=-ai.dz;ai.dist=Math.max(0,sg.len-ai.dist);
+          ai.dist=Math.min(ai.dist,1);ai.plan=[];ai.plan.push(chooseNext(sg,ai.to,ai.type));ai.next=ai.plan[0];v.spd=Math.min(v.spd,4);
+          void from;
+        }else if(!G.sphereVisible(v.x,v.y,v.z,6)){T.cars.splice(i,1);V.remove(v);continue;}
+        else{ai.dist=ai.seg.len-0.01;v.spd=0;}
       }
       const leg = ai.seg,
         origin = C.nodes[ai.sign > 0 ? leg.a : leg.b],
         t = SG.clamp(ai.dist / leg.len, 0, 1),
-        offset = lane(leg);
+        offset = lane(leg, ai);
       const soften = 1 - Math.exp(-dt * (2 + v.spd * 0.28));
       ai.ox += (-ai.dz * offset - ai.ox) * soften;
       ai.oz += (ai.dx * offset - ai.oz) * soften;

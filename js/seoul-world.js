@@ -268,6 +268,39 @@
       }
     }
   }
+  // 모든 도로의 가장자리 중 난간 없이 물·낭떠러지에 면한 곳을 찾아 가드레일(메시+충돌)을 세운다.
+  // 다른 차도가 이어지는 합류부·교차로는 열어 둔다.
+  function guardExposedEdges(){
+    const STEP=4;let made=0,open=0;
+    for(const s of C.segments){
+      if(s.tunnel)continue;
+      const a=C.nodes[s.a],nx0=-s.dz,nz0=s.dx;
+      const n=Math.max(1,Math.ceil(s.len/STEP));
+      for(const side of [-1,1]){
+        for(let i=0;i<n;i++){
+          const d0=s.len*i/n,d1=s.len*(i+1)/n,dm=(d0+d1)/2,k=(dm/s.len);
+          const px=a.x+s.dx*dm,pz=a.z+s.dz*dm,y=C.segmentY(s,SG.clamp(k,0,1));
+          const e=side*(s.hw+1.13),ex=px+nx0*e,ez=pz+nz0*e;
+          if(ex<map.bbox_m[0]-20||ex>map.bbox_m[2]+20||ez< -map.bbox_m[3]-20||ez> -map.bbox_m[1]+20)continue;
+          if(C.pushOut(ex,ez,.25,y+.3,y+1.0))continue;                          // 이미 난간이 있다
+          const o=side*(s.hw+3.4),ox=px+nx0*o,oz=pz+nz0*o;
+          const other=C.roadAt(ox,oz,y);
+          if(other&&Math.abs(other.y-y)<2.8){open++;continue;}                 // 옆으로 다른 차도가 이어진다
+          const drop=C.isWater(ox,oz)||y-C.terrainY(ox,oz)>2.6;
+          if(!drop)continue;
+          const ax=a.x+s.dx*d0+nx0*e,az=a.z+s.dz*d0+nz0*e,bx=a.x+s.dx*d1+nx0*e,bz=a.z+s.dz*d1+nz0*e;
+          const y0=C.segmentY(s,SG.clamp(d0/s.len,0,1)),y1=C.segmentY(s,SG.clamp(d1/s.len,0,1));
+          const g=W.chunk(px,pz,'street');
+          g.solid(0xcdd4ce).beam(ax,y0+1.07,az,bx,y1+1.07,bz,.2);g.solid(0x737c83).beam(ax,y0+.55,az,bx,y1+.55,bz,.12);
+          g.solid(0x7d878d).cyl(ax,y0,az,.07,1.07,5,.07);
+          const hx=nx0*side*.1,hz=nz0*side*.1;
+          const col=C.addPolygon([[ax-hx,az-hz],[bx-hx,bz-hz],[bx+hx,bz+hz],[ax+hx,az+hz]],Math.min(y0,y1)-.1,Math.max(y0,y1)+1.17);
+          if(col)col.bridgeRail=true;made++;
+        }
+      }
+    }
+    W.stats.guardMade=made;W.stats.guardOpen=open;
+  }
   W.buildRoads=function () {
     for (let ri=0;ri<map.roads.length;ri++) {
       const r=map.roads[ri],hw=r.w/2,pts=r.p.map(p=>({x:p[0],z:-p[1]}));
@@ -333,6 +366,7 @@
           g.solid(0x69747b).cyl(x,y,z,.12,7.6,5,.075,0).beam(x,y+7.52,z,x-roadRX*side*1.9,y+7.85,z-roadRZ*side*1.9,.12);
           g.lay(0,M.LAMP).c(0xffeccd).cbox(x-roadRX*side*1.9,y+7.75,z-roadRZ*side*1.9,.56,.11,.4);
           W.glow.push(x-roadRX*side*1.9,y+7.74,z-roadRZ*side*1.9,2.65,255,229,186,0);
+          if(r.autobahn && ((s/64)|0)%6===2)W.sign(g,T.dirSign('아우토반','속도 무제한'),x,y+4.4,z,4.6,1.0,-dx/len,-dz/len,M.PLAIN);
           if(r.n && ((s/64)|0)%5===1)W.sign(g,T.roadSign(r.n),x,y+3.9,z,3.2,.8,-dx/len,-dz/len,M.PLAIN);
           if(r.n && ((s/64)|0)%5===3 && !r.bridge) {
             // 방향 안내표지: 진행 방향 앞쪽(±20°)에 있는 대표 명소 2곳 (양방향 등을 맞댄 판)
@@ -349,6 +383,7 @@
       }
       if(bore)portalFrames(bore);
     }
+    guardExposedEdges();
   };
 
   const DIRDEST=map.landmarks.filter(L=>['잠실대교','잠실역','롯데월드타워','석촌호수 서호','석촌호수 동호','올림픽공원','롯데월드 어드벤처'].includes(L.n)).map(L=>({n:L.n.replace('석촌호수 서호','석촌호수').replace('석촌호수 동호','석촌호수'),x:L.p[0],z:-L.p[1]}));
