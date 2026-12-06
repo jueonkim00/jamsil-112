@@ -35,7 +35,7 @@
   Ec.total = () => (M.money || 0) + (Ec.bank || 0);
   Ec.charge = amt => { amt = Math.max(0, Math.floor(amt)); const c = Math.min(M.money, amt); M.money -= c; Ec.bank = Math.max(0, Ec.bank - (amt - c)); dirty = true; return amt; };
   Ec.seize = () => { const s = Math.floor(M.money * 0.5 / 100) * 100; if (s > 0) { M.money -= s; dirty = true; } return s; };   // 체포 시 소지 현금의 절반 압수 (은행은 안전)
-  const payIn = n => { M.money += n; dirty = true; };
+  const payIn = Ec.pay = n => { M.money += n; dirty = true; };
 
   // ---------- 저장 ----------
   Ec.hasSave = () => { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } };
@@ -387,6 +387,7 @@
     if (Ec.garage) L.push({ g: '차량 서비스', n: '스피드 카센터 (GPS 제거)', x: Ec.garage.zone.x, z: Ec.garage.zone.z });
     for (const d of Ec.depots) L.push({ g: '병원·경찰서', n: d.name + (d === Ec.hospital ? ' (응급실)' : d.kind === 'police' ? (d === Ec.station ? ' (경찰서)' : '') : d.kind === 'swat' ? ' (특공대)' : d === Ec.hospital ? '' : ''), x: d.door.x, z: d.door.z });
     if (Ec.fence) L.push({ g: '차량 서비스', n: '중고차 매입소 (장물)', x: Ec.fence.zone.x, z: Ec.fence.zone.z });
+    if (SG.circuit && SG.circuit.facility) L.push(SG.circuit.facility());
     L.forEach((f, i) => { f.id = i; f.d = dist2(f.x, f.z); });
     return L;
   }
