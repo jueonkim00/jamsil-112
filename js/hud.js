@@ -207,7 +207,6 @@
       const d = atlas.drag; atlas.drag = null;
     });
     el.mapc.addEventListener('contextmenu', e => e.preventDefault());
-    el.bigmap.addEventListener('mousedown', e => { if (e.target === el.bigmap) H.toggleMap(false); });
   };
   H.titleReady = function () {
     const has = SG.missions && SG.missions.hasSave && SG.missions.hasSave();
@@ -350,6 +349,7 @@
   }
   H.toggleMap = function (on) {
     H.mapOpen = on === undefined ? !H.mapOpen : on; el.bigmap.classList.toggle('show', H.mapOpen);
+    try { const fs = !!document.fullscreenElement || (window.matchMedia && matchMedia('(display-mode: fullscreen)').matches) || (innerHeight >= screen.height - 2 && innerWidth >= screen.width - 2); el.bigmap.classList.toggle('fsbar', H.mapOpen && fs); } catch (e) { }
     SG.audio.pause(SG.app.paused || H.modal());
     if (H.mapOpen) {
       // (탁본 버튼 없음)

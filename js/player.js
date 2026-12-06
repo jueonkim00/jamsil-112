@@ -22,7 +22,9 @@
   };
   // 화면을 어둡게 했다가 옮기기
   Pl.teleport = function (x, z, yaw, cb, keepVeh, y) { if (Pl.tp) return; Pl.tp = { x, z, yaw, y, cb, t: 0, done: false, keepVeh }; Pl.fadeTo = 1; };
-  const canEnter = v => v.ctrl === 'parked' && v.type !== 'police' && !v.sunk && !v.locked && (!v.sale || v.owned);
+  const canEnter = v => v.ctrl === 'parked' && !v.sunk && !v.locked && (!v.sale || v.owned);
+  const isCop = v => v.type === 'police' && !v.sunk && Math.abs(v.spd) < 7 && (v.ctrl === 'parked' || (v.ctrl === 'police' && v.officerDown));   // 추격 중인 경찰차는 내린 경찰관을 쓰러뜨려야 뺏을 수 있다
+  const copBlocked = v => v.type === 'police' && v.ctrl === 'police' && !v.officerDown && !v.sunk && Math.abs(v.spd) < 7;
   const canJack = v => v.ctrl === 'ai' && !v.sunk && !v.shuttle && v.type !== 'police' && Math.abs(v.spd) < 7;
   function vehDist(v, x, z) { let b = 1e9; for (let k = 0; k < v.spec.nC; k++) { V.circ(v, k, _c); const d = Math.hypot(_c[0] - x, _c[1] - z) - v.spec.rad; if (d < b) b = d; } return b; }
   function carjack(v) {   // 정차 중인 NPC 차를 뺏어 탄다: 운전자가 내려 도망가고 경찰에 신고된다
@@ -37,6 +39,13 @@
     }
     Pl.enter(v);
     if (SG.economy) SG.economy.onJack(v); else if (SG.hud) SG.hud.toast('차량 탈취', 'bad');   // 수배 가산 없음
+  }
+  function copjack(v) {   // 경찰차 탈취: 쓰러진 경찰관의 차 / 거점에 세워둔 차
+    const Po = SG.police; if (Po && Po.units) { const i = Po.units.findIndex(u => u.v === v); if (i >= 0) Po.units.splice(i, 1); }
+    const Cb = SG.combat; if (Cb && Cb.vans) { const i = Cb.vans.findIndex(u => u.v === v); if (i >= 0) Cb.vans.splice(i, 1); }
+    if (v.depot && v.ctrl === 'parked') { v.depot.stock = Math.max(0, v.depot.stock - 1); const k = v.depot.cars.indexOf(v); if (k >= 0) v.depot.cars.splice(k, 1); }
+    v.siren = false; v.stolen = true; v.keep = true; Pl.enter(v);
+    if (SG.hud) SG.hud.toast('경찰차 탈취', 'bad'); if (Po) Po.report('cop', 45);
   }
   Pl.enter = function (v) {
     if (!v || Pl.veh) return;
@@ -218,9 +227,11 @@
     // 탈 수 있는 차 찾기 / 승하차
     if (!Pl.veh) {
       let best = null, bd = 2.4;
-      for (const v of V.list) { if (Math.abs(v.x - Pl.x) > 9 || Math.abs(v.z - Pl.z) > 9 || Math.abs(v.y - Pl.y) > 2.2 || !(canEnter(v) || canJack(v))) continue; const d = vehDist(v, Pl.x, Pl.z); if (d < bd) { bd = d; best = v; } }
+      for (const v of V.list) { if (Math.abs(v.x - Pl.x) > 9 || Math.abs(v.z - Pl.z) > 9 || Math.abs(v.y - Pl.y) > 2.2 || !(canEnter(v) || canJack(v) || isCop(v))) continue; const d = vehDist(v, Pl.x, Pl.z); if (d < bd) { bd = d; best = v; } }
+      Pl.copLock = null; if (!best) for (const v of V.list) { if (Math.abs(v.x - Pl.x) > 6 || Math.abs(v.z - Pl.z) > 6 || Math.abs(v.y - Pl.y) > 2.2 || !copBlocked(v)) continue; if (vehDist(v, Pl.x, Pl.z) < 2.4) { Pl.copLock = v; break; } }
+      if (Pl.copLock && I.hit('KeyF') && SG.hud) SG.hud.toast('경찰관이 지키고 있다 · 내린 경찰관을 먼저 쓰러뜨려라', 'bad');
       Pl.near = best;
-      if (best && I.hit('KeyF') && !Pl.frozen) { if (best.ctrl === 'ai') carjack(best); else Pl.enter(best); }
+      if (best && I.hit('KeyF') && !Pl.frozen) { if (best.ctrl === 'ai') carjack(best); else if (best.type === 'police') copjack(best); else Pl.enter(best); }
       if (Pl.ground && !C.isWater(Pl.x, Pl.z) && SG.app.t - Pl.safeT > 1) { Pl.safeT = SG.app.t; Pl.safe = { x: Pl.x, z: Pl.z, y: Pl.y, yaw: Pl.yaw }; }
     } else { Pl.near = null; if (I.hit('KeyF') && !Pl.frozen) Pl.exit(false); }
     if (I.hit('KeyC')) {

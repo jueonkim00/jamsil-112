@@ -151,7 +151,7 @@
   function hurtCop(k, part) {
     k.hp = (k.hp === undefined ? (k.kind === 'swat' ? 6 : 3) : k.hp) - (part === 'head' ? 3 : part === 'torso' ? 2 : 1);
     sfx('thud', k.x, k.z); k.flinch = 0.35;
-    if (k.hp <= 0) { k.down = 8; k.fall = 0; k.hp = k.kind === 'swat' ? 6 : 3; Cb.rec.copShot++; Po.report('copshot', 150); drop(k); } else Po.report('gun', 20);
+    if (k.hp <= 0) { k.down = 8; k.fall = 0; k.hp = k.kind === 'swat' ? 6 : 3; if (k.car) k.car.officerDown = true; Cb.rec.copShot++; Po.report('copshot', 150); drop(k); } else Po.report('gun', 20);
   }
 
   // ---------- 119 구급 ----------
@@ -252,7 +252,8 @@
       } else if (e.st === 'leave') {
         const dp = e.depot; if (dp && !e.gx) { e.gx = dp.gate.x; e.gz = dp.gate.z; e.rpT = 0; e.home = true; }
         if (e.home && !e.bay && hyp(e.gx - v.x, e.gz - v.z) < 22) { e.bay = true; e.bayT = t; e.wp = []; }
-        if (e.bay && (hyp(e.gx - v.x, e.gz - v.z) < 4.5 || t - e.bayT > 22)) { V.remove(v); for (const a of e.medics) P.removeActor(a); if (SG.economy) SG.economy.returnUnit(dp); Cb.ems.splice(i, 1); continue; }
+        if (e.bay && !e.enter && dp && hyp(e.gx - v.x, e.gz - v.z) < 7) { e.enter = true; e.bayT = t; e.gx = dp.inside.x; e.gz = dp.inside.z; }
+        if (e.bay && (hyp(e.gx - v.x, e.gz - v.z) < 3.2 || t - e.bayT > 22)) { V.remove(v); for (const a of e.medics) P.removeActor(a); if (SG.economy) SG.economy.returnUnit(dp); Cb.ems.splice(i, 1); continue; }
         if (!e.home && (!e.gx || hyp(e.gx - v.x, e.gz - v.z) < 25)) { const a = Math.random() * 6.283, rp = C.nearestRoadPoint(v.x + Math.sin(a) * 280, v.z + Math.cos(a) * 280, okSeg); e.gx = rp ? rp.x : v.x + 200; e.gz = rp ? rp.z : v.z; e.rpT = 0; }
         if (e.bay) V.driveTo(v, e.gx, e.gz, 5); else driveUnit(e, dt, e.gx, e.gz, 17);
         const d = hyp(v.x - Pl.x, v.z - Pl.z);
@@ -298,7 +299,7 @@
       const a = Math.random() * 6.283, d = 55 + Math.random() * 45, rp = C.nearestRoadPoint(Pl.x + Math.sin(a) * d, Pl.z + Math.cos(a) * d, okSeg); if (!rp) return null;
       x = rp.x; z = rp.z; y = rp.y; if (hyp(x - Pl.x, z - Pl.z) < 30) return null;
     }
-    return mkCop(kind, x, z, y);
+    const k = mkCop(kind, x, z, y); if (k && car) k.car = car; return k;
   }
   function mkCop(kind, x, z, y) {
     const sw = kind === 'swat', k = { kind, x, z, y: y !== undefined ? y : C.groundY(x, z), yaw: 0, ph: Math.random() * 6, amp: 1, spd: sw ? 5.7 : 5.0, down: 0, fall: 0, hold: 0, stuck: 0, mvT: 0, mx: x, mz: z, side: 0, sideT: 0, yelled: false,
@@ -375,9 +376,10 @@
     if (hit) hurtPlayer((sw ? 14 : 9) * (Pl.veh ? 0.5 : 1), t);
   }
   function swatVan() {
-    const v = roadSpawn('suv', 0x181b20, Pl.x, Pl.z, 140, 220); if (!v) return false;
-    v.name = '특공대 차량'; v.swat = true;
-    Cb.vans.push({ v, st: 'drive', wp: [], t0: SG.app.t, deployed: false }); return true;
+    const Ec = SG.economy, dr = Ec && Ec.takeUnit && Ec.takeUnit('swat', Pl.x, Pl.z);
+    const v = dr ? dr.v : roadSpawn('suv', 0x181b20, Pl.x, Pl.z, 140, 220); if (!v) return false;
+    v.name = '특공대 차량'; v.swat = true; v.siren = true; v.keep = true; v.sleep = false; v.ctrl = 'police';
+    Cb.vans.push({ v, st: 'drive', wp: [], t0: SG.app.t, deployed: false, depot: dr ? dr.depot : null, tmax: 28 + (dr ? Math.min(90, dr.eta || 0) : 0) }); return true;
   }
   function vanTick(dt, t) {
     for (let i = Cb.vans.length - 1; i >= 0; i--) {
@@ -385,7 +387,7 @@
       if (v.dead) { Cb.vans.splice(i, 1); continue; }
       const d = hyp(v.x - Pl.x, v.z - Pl.z);
       if (u.st === 'drive') {
-        if (!u.deployed && !Pl.veh && (d < 45 || t - u.t0 > 28)) {
+        if (!u.deployed && !Pl.veh && (d < 45 || t - u.t0 > (u.tmax || 28))) {
           u.deployed = true; for (let k = 0; k < 4; k++) mkCop('swat', v.x + Math.cos(v.yaw) * (k % 2 ? 2.4 : -2.4) + Math.sin(v.yaw) * (k > 1 ? -2.5 : -1.5), v.z - Math.sin(v.yaw) * (k % 2 ? 2.4 : -2.4) + Math.cos(v.yaw) * (k > 1 ? -2.5 : -1.5), v.y);
           if (H) H.banner('특공대 하차', '무장 대원이 포위합니다', 2.4, '#ff8a5a'); sfx('alert');
         }
@@ -393,8 +395,13 @@
         else driveUnit(u, dt, Pl.x, Pl.z, Math.min(v.spec.maxSpd, 24));
         if (Pl.veh && d < 20 && Math.abs(Pl.veh.spd) < 3 && Po.level > 0) { /* 정차한 차량 포위 */ }
       } else {
-        v.siren = false; if (!u.gx || hyp(u.gx - v.x, u.gz - v.z) < 25) { const a = Math.random() * 6.283, rp = C.nearestRoadPoint(v.x + Math.sin(a) * 260, v.z + Math.cos(a) * 260, okSeg); u.gx = rp ? rp.x : v.x + 200; u.gz = rp ? rp.z : v.z; u.rpT = 0; }
-        driveUnit(u, dt, u.gx, u.gz, 16); u.lt = (u.lt || 0) + dt; if (u.lt > 40 || (u.lt > 5 && d > 110 && !G.sphereVisible(v.x, 1, v.z, 6))) { V.remove(v); Cb.vans.splice(i, 1); }
+        v.siren = false;
+        if (u.depot && !u.gx) { u.gx = u.depot.gate.x; u.gz = u.depot.gate.z; u.rpT = 0; u.home = true; }
+        if (u.home && !u.enter && hyp(u.gx - v.x, u.gz - v.z) < 7) { u.enter = true; u.et = t; u.gx = u.depot.inside.x; u.gz = u.depot.inside.z; }
+        if (u.enter && (hyp(u.gx - v.x, u.gz - v.z) < 3.2 || t - u.et > 9)) { V.remove(v); if (SG.economy) SG.economy.returnUnit(u.depot); Cb.vans.splice(i, 1); continue; }
+        if (!u.home && (!u.gx || hyp(u.gx - v.x, u.gz - v.z) < 25)) { const a = Math.random() * 6.283, rp = C.nearestRoadPoint(v.x + Math.sin(a) * 260, v.z + Math.cos(a) * 260, okSeg); u.gx = rp ? rp.x : v.x + 200; u.gz = rp ? rp.z : v.z; u.rpT = 0; }
+        if (u.enter) V.driveTo(v, u.gx, u.gz, 5); else driveUnit(u, dt, u.gx, u.gz, 16);
+        u.lt = (u.lt || 0) + dt; if ((!u.home && u.lt > 40) || (u.lt > 5 && d > 110 && !G.sphereVisible(v.x, 1, v.z, 6)) || u.lt > 150) { V.remove(v); if (u.depot && SG.economy) SG.economy.returnUnit(u.depot); Cb.vans.splice(i, 1); }
       }
     }
   }

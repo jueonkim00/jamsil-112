@@ -266,7 +266,8 @@
       if (u.st === 'leave') {
         u.t += dt; v.siren = false;
         if (u.depot && !u.gx) { u.gx = u.depot.gate.x; u.gz = u.depot.gate.z; u.rpT = 0; u.home = true; }
-        if (u.home && hyp(u.gx - v.x, u.gz - v.z) < 5) { removeUnit(k); continue; }
+        if (u.home && !u.enter && hyp(u.gx - v.x, u.gz - v.z) < 7) { u.enter = true; u.et = t; u.gx = u.depot.inside.x; u.gz = u.depot.inside.z; }
+        if (u.enter) { if (hyp(u.gx - v.x, u.gz - v.z) < 3.2 || t - u.et > 9) { removeUnit(k); continue; } v.siren = false; V.driveTo(v, u.gx, u.gz, 5); continue; }
         if (!u.home && (!u.gx || hyp(u.gx - v.x, u.gz - v.z) < 30)) { const a = Math.atan2(v.x - px, v.z - pz) + (Math.random() - 0.5), rp = C.nearestRoadPoint(v.x + Math.sin(a) * 260, v.z + Math.cos(a) * 260); u.gx = rp ? rp.x : v.x; u.gz = rp ? rp.z : v.z; u.rpT = 0; }
         if (Po.busting && d < 14) { v.in.thr = 0; v.in.brk = 1; v.in.steer = 0; continue; }
         if ((!u.home && u.t > 45) || (u.t > 5 && d > 110 && !G.sphereVisible(v.x, 1, v.z, 5)) || d > 360 || u.t > 150) { removeUnit(k); continue; }
