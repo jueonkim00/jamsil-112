@@ -113,11 +113,9 @@
     roadNames.sort((a,b) => b.priority-a.priority);
   }
   function mapLayout() {
-    const top = $('maphead').offsetTop + $('maphead').offsetHeight + 8, bottom = $('maphelp').offsetTop - 8;
-    const roomW = Math.max(1, window.innerWidth * .94), roomH = Math.max(1, bottom - top);
-    const scale = Math.min(roomW / MW, roomH / MH) * atlas.zoom;
-    const w = Math.max(1, Math.floor(Math.min(roomW, MW * scale))), h = Math.max(1, Math.floor(Math.min(roomH, MH * scale)));
-    return {w, h, scale, sw:w/scale, sh:h/scale, top, bottom};
+    const st = el.mapstage, roomW = Math.max(1, st.clientWidth || window.innerWidth * .7), roomH = Math.max(1, st.clientHeight || window.innerHeight * .8);
+    const scale = Math.max(roomW / MW, roomH / MH) * atlas.zoom;   // 지도가 화면 영역을 가득 채운다
+    return {w: Math.floor(roomW), h: Math.floor(roomH), scale, sw: Math.floor(roomW) / scale, sh: Math.floor(roomH) / scale};
   }
   function boundMap() {
     const view = mapLayout(), hw = view.sw / 2, hh = view.sh / 2;
@@ -145,11 +143,10 @@
     I = SG.input;
     for (const id of ['hud', 'money', 'ctime', 'cphase', 'cday', 'wanted', 'wlabel', 'obj', 'objt', 'objl', 'objtimer', 'racepos', 'mini', 'dist', 'road', 'speedo', 'lim', 'kmh', 'vname', 'sub', 'prompt', 'tipbox', 'toasts', 'banner', 'bt', 'bs', 'big', 'bubbles', 'bigmap', 'mapc', 'menu', 'menut', 'menud', 'menul', 'pause', 'title', 'tStart', 'tCont', 'pResume', 'pQual', 'pVol', 'pReset']) el[id] = $(id);
     for (let k = 0; k < 5; k++) el.wanted.appendChild(document.createElement('i'));
-    el.mapguide = $('maphelp').querySelector('.mapactions span');
+    el.mapguide = $('mapguide'); el.mapstage = $('mapstage');
     el.regen = $('regen');
     // 지도 범례 (지도 바깥 위쪽: 아이콘을 가리지 않게)
     const lg = $('maplegend');
-    if (lg) lg.innerHTML = '<span>잠실 일대 · 지도 데이터: 국토/OSM 파생 (ODbL)</span>';
     dpr = Math.min(2, window.devicePixelRatio || 1);
     base = drawBase(); mkLabels();
     el.mini.width = el.mini.height = Math.round(196 * dpr); mctx = el.mini.getContext('2d'); bctx = el.mapc.getContext('2d');
@@ -347,6 +344,8 @@
     const m = menu, keep = it.fn ? it.fn() : false;
     if (!keep && menu === m) H.closeMenu(); else if (menu === m) renderMenu();
   }
+  H.destinations = destinations;
+  H.mapFocus = (x, z, zoom) => { atlas.zoom = zoom || 3.2; atlas.x = mX(x); atlas.z = mZ(z); boundMap(); if (H.mapOpen) drawBig(SG.player); };
   H.toggleMap = function (on) {
     H.mapOpen = on === undefined ? !H.mapOpen : on; el.bigmap.classList.toggle('show', H.mapOpen);
     try { const fs = !!document.fullscreenElement || (window.matchMedia && matchMedia('(display-mode: fullscreen)').matches) || (innerHeight >= screen.height - 2 && innerWidth >= screen.width - 2); el.bigmap.classList.toggle('fsbar', H.mapOpen && fs); } catch (e) { }
@@ -418,9 +417,8 @@
     x.save(); x.translate(c, c); x.rotate(-wrapPi(yawP - yawC)); x.fillStyle = '#ffffff'; x.strokeStyle = '#151821'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, -8.5); x.lineTo(6, 6.5); x.lineTo(0, 3.4); x.lineTo(-6, 6.5); x.closePath(); x.fill(); x.stroke(); x.restore();
   }
   function drawBig(Pl) {
-    const {w,h,scale:s,sw,sh,top,bottom} = mapLayout();
+    const {w,h,scale:s,sw,sh} = mapLayout();
     const cv = el.mapc, Ms = SG.missions, Po = SG.police;
-    cv.style.transform = 'translateY(' + Math.round((top + bottom - window.innerHeight) / 2) + 'px)';
     if (cv._w !== w || cv._h !== h) { cv._w = w; cv._h = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
     atlas.x = clamp(atlas.x,sw/2,MW-sw/2); atlas.z = clamp(atlas.z,sh/2,MH-sh/2);
     const x = bctx, mapLeft = atlas.x - sw/2, mapTop = atlas.z - sh/2;
@@ -460,6 +458,7 @@
       if (Ms.pois) for (const b of Ms.pois) { if (b.hide || (atlas.zoom < 1.6 && ['store','station','home'].includes(b.t))) continue; icon(x, PX(b.x), PZ(b.z), b, true); }
       if (Ms.blips) for (const b of Ms.blips) icon(x, PX(b.x), PZ(b.z), b, true);
       if (Ms.way) icon(x, PX(Ms.way.x), PZ(Ms.way.z), { t: 'way' }, true);
+      else if (SG.economy && SG.economy.picked) icon(x, PX(SG.economy.picked.x), PZ(SG.economy.picked.z), { t: 'way' }, true);
     }
     if (Po && Po.level > 0 && Po.cars) for (const v of Po.cars) icon(x, PX(v.x), PZ(v.z), { t: 'police', id: v.id }, true);
     drawLabels(true);   // 명소 이름은 아이콘 위에

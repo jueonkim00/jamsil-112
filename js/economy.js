@@ -391,39 +391,82 @@
     L.forEach((f, i) => { f.id = i; f.d = dist2(f.x, f.z); });
     return L;
   }
-  function fillFac(sel) {
-    const keep = sel.value, L = facilities().sort((a, b) => a.d - b.d); Ec.fac = L;
-    sel.textContent = ''; const o0 = document.createElement('option'); o0.value = ''; o0.textContent = '시설 찾기'; sel.appendChild(o0);
-    for (const g of ['ATM', '편의점', '집', '병원·경찰서', '차량 서비스', '레저']) {
-      const og = document.createElement('optgroup'); og.label = g;
-      for (const f of L) if (f.g === g) { const o = document.createElement('option'); o.value = String(f.id); o.textContent = f.n + ' · ' + dtxt(f.d); og.appendChild(o); }
-      sel.appendChild(og);
+  // ---------- 지도 화면: 검색 · 분류 · 시설 목록 · 길안내 카드 ----------
+  const MG = [['병원·경찰서', '병원·경찰서'], ['편의점', '편의점'], ['ATM', 'ATM'], ['집', '집'], ['차량 서비스', '차량'], ['레저', '레저'], ['명소', '명소']];
+  const BADGE = { '병원·경찰서': ['#2f6fe4', '112'], '편의점': ['#f08a3c', '24'], 'ATM': ['#1d9a6c', 'ATM'], '집': ['#8a6f4d', '집'], '차량 서비스': ['#7a5cff', '차'], '레저': ['#ffd25a', '🏁'], '명소': ['#59667a', '명'] };
+  const ui = { q: '', cat: '', list: [], shown: false };
+  const $m = id => document.getElementById(id);
+  function allPlaces() {
+    const L = facilities().sort((a, b) => a.d - b.d); Ec.fac = L;
+    if (H && H.destinations) for (const l of H.destinations.values()) { const x = l.p[0], z = -l.p[1]; L.push({ g: '명소', n: l.n, x, z, d: dist2(x, z), radius: l.radius, zoom: l.zoom }); }
+    const out = L.slice(); out.forEach((f, i) => f.id = i); return out;
+  }
+  function badge(f) {
+    const b = BADGE[f.g] || BADGE['명소'], i = document.createElement('i'); i.style.background = b[0]; i.textContent = f.g === '병원·경찰서' ? (/병원/.test(f.n) ? '+' : /119/.test(f.n) ? '119' : '112') : b[1];
+    if (f.g === '병원·경찰서') i.style.background = /병원/.test(f.n) ? '#2fb67c' : /119/.test(f.n) ? '#e5484d' : '#2f6fe4';
+    if (f.g === '레저') i.style.color = '#1a1a1a';
+    return i;
+  }
+  function renderList() {
+    const box = $m('maplistbody'); if (!box) return;
+    const q = ui.q.trim().toLowerCase(), L = allPlaces(); ui.list = L; box.textContent = '';
+    const picked = Ec.picked, tg = Ec.target;
+    for (const [g] of MG) {
+      if (ui.cat && ui.cat !== g) continue;
+      const items = L.filter(f => f.g === g && (!q || f.n.toLowerCase().includes(q)));
+      if (!items.length) continue;
+      if (g === '명소' && !q && !ui.cat) items.sort((a, b) => a.d - b.d);
+      const h = document.createElement('div'); h.className = 'mgrp'; h.textContent = g; box.appendChild(h);
+      for (const f of (g === '명소' ? items.slice(0, q || ui.cat ? 80 : 12) : items)) {
+        const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'mitem'; bt.dataset.id = f.id;
+        const name = f.n.replace(/ · ₩.*$/, ''), isPick = (picked && Math.hypot(picked.x - f.x, picked.z - f.z) < 1 && picked.name === name) || (tg && tg.name === name);
+        if (isPick) bt.classList.add('on');
+        const sp = document.createElement('span'); sp.textContent = f.n.replace(/ · (₩[\d,]+)$/, ' · $1'); const em = document.createElement('em'); em.textContent = dtxt(f.d); em.dataset.x = f.x; em.dataset.z = f.z;
+        bt.append(badge(f), sp, em); bt.onclick = () => choose(f); box.appendChild(bt);
+      }
     }
-    sel.value = keep;
+    if (!box.children.length) { const n = document.createElement('div'); n.className = 'mgrp'; n.textContent = '검색 결과가 없습니다'; box.appendChild(n); }
+  }
+  function choose(f) {
+    const name = f.n.replace(/ · ₩.*$/, '');
+    Ec.pick(f.x, f.z, name, f.radius || 7); sfx('ui');
+    if (H.mapFocus) H.mapFocus(f.x, f.z, f.zoom || 3.4);
+    for (const b of document.querySelectorAll('#maplistbody .mitem')) b.classList.toggle('on', b.dataset.id === String(f.id));
+    syncCard();
+  }
+  function syncCard() {
+    const card = $m('mapcard'); if (!card) return;
+    const t = Ec.target || Ec.picked; card.classList.toggle('show', !!t);
+    if (t) { $m('mapcardname').textContent = t.name; $m('mapcarddist').textContent = dtxt(dist2(t.x, t.z)); }
+    if (Ec.goBtn) Ec.goBtn.textContent = Ec.target ? '길안내 해제' : '길안내 시작';
   }
   function initFacilityUI() {
-    const pl = document.getElementById('mapplace'); if (!pl) return;
-    const sel = document.createElement('select'); sel.id = 'mapfac'; sel.setAttribute('aria-label', '시설 찾기');
-    sel.style.cssText = 'border:1px solid #59667a;background:#1b2738;color:#fff;padding:6px 10px;border-radius:5px;cursor:pointer';
-    pl.after(sel); fillFac(sel);
-    sel.addEventListener('mousedown', () => fillFac(sel)); sel.addEventListener('focus', () => fillFac(sel));
-    sel.onchange = () => { const f = (Ec.fac || []).find(q => String(q.id) === sel.value); if (!f) return; pl.value = ''; Ec.pick(f.x, f.z, f.n.replace(/ · ₩.*$/, ''), 7); sfx('ui'); };
-    const go = document.createElement('button'); go.id = 'mapnavgo'; go.textContent = '길안내 시작';
-    go.style.cssText = 'border:1px solid #59667a;background:#2a5fd0;color:#fff;padding:6px 14px;border-radius:5px;cursor:pointer;font-weight:750';
-    sel.after(go); Ec.goBtn = go;
+    const chips = $m('mapchips'); if (!chips) return;
+    const mk = (label, cat) => { const c = document.createElement('button'); c.type = 'button'; c.className = 'mchip' + (ui.cat === cat ? ' on' : ''); c.textContent = label; c.onclick = () => { ui.cat = cat; for (const x of chips.children) x.classList.toggle('on', x === c); renderList(); }; chips.appendChild(c); };
+    mk('전체', ''); for (const [g, label] of MG) mk(label, g);
+    const qi = $m('mapsearch'); qi.addEventListener('input', () => { ui.q = qi.value; renderList(); });
+    qi.addEventListener('keydown', e => { if (e.code === 'Escape') { e.stopPropagation(); qi.blur(); } });
+    $m('mapme').onclick = () => { if (H.mapFocus) H.mapFocus(Pl.x, Pl.z, 3.2); sfx('ui'); };
+    const go = Ec.goBtn = $m('mapnavgo');
     go.addEventListener('click', () => {
-      if (Ec.target) { Ec.setTarget(null); Ec.picked = null; sel.value = ''; pl.value = ''; go.textContent = '길안내 시작'; H.toast('길안내를 해제했습니다', 'ok'); return; }
+      if (Ec.target) { Ec.setTarget(null); Ec.picked = null; H.toast('길안내를 해제했습니다', 'ok'); renderList(); syncCard(); return; }
       if (!Ec.picked) { H.toast('목적지를 먼저 고르세요', 'bad'); sfx('deny'); return; }
       const p = Ec.picked; Ec.setTarget(p.x, p.z, p.name, p.radius); H.toast('길안내 시작 · ' + p.name, 'ok'); sfx('ui'); if (H.toggleMap) H.toggleMap(false);
     });
-    setInterval(() => { const bm = document.getElementById('bigmap'); if (bm && bm.classList.contains('show') && document.activeElement !== sel && SG.app.state === 'play') fillFac(sel); }, 900);
+    setInterval(() => {
+      const bm = $m('bigmap'), on = !!(bm && bm.classList.contains('show') && SG.app.state === 'play');
+      if (on && !ui.shown) { ui.q = ''; qi.value = ''; renderList(); syncCard(); }
+      ui.shown = on; if (!on) return;
+      for (const em of document.querySelectorAll('#maplistbody em[data-x]')) em.textContent = dtxt(dist2(+em.dataset.x, +em.dataset.z));
+      syncCard();
+    }, 900);
   }
-  Ec.pick = (x, z, name, radius) => { Ec.picked = { x, z, name, radius: radius || 7 }; if (Ec.goBtn && !Ec.target) Ec.goBtn.textContent = '길안내 시작 · ' + name; };
+  Ec.pick = (x, z, name, radius) => { Ec.picked = { x, z, name, radius: radius || 7 }; syncCard(); };
   let routeT = -9, lastDrive = null;
   Ec.setTarget = (x, z, name, radius) => {
-    if (x == null) { Ec.target = null; M.way = null; M.target = null; M.gps = []; M.gpsGuide = null; const s = document.getElementById('mapfac'); if (s) s.value = ''; if (Ec.chip) Ec.chip.style.display = 'none'; if (Ec.goBtn) Ec.goBtn.textContent = Ec.picked ? '길안내 시작 · ' + Ec.picked.name : '길안내 시작'; return; }
+    if (x == null) { Ec.target = null; M.way = null; M.target = null; M.gps = []; M.gpsGuide = null; const s = document.getElementById('mapfac'); if (s) s.value = ''; if (Ec.chip) Ec.chip.style.display = 'none'; syncCard(); return; }
     Ec.target = { x, z, name: name || '목적지', radius: radius || 7 };
-    M.way = { x, z, name: Ec.target.name, radius: Ec.target.radius }; M.target = M.way; M.gpsCol = '#ffffff'; routeT = -9; if (Ec.goBtn) Ec.goBtn.textContent = '길안내 해제';
+    M.way = { x, z, name: Ec.target.name, radius: Ec.target.radius }; M.target = M.way; M.gpsCol = '#ffffff'; routeT = -9; syncCard();
   };
   function routeTo(tx, tz) {
     const start = [Pl.x, Pl.z], end = [tx, tz];

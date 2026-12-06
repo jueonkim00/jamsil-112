@@ -18,6 +18,7 @@
   const BLOCK = { ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Space: 1 };
   window.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey) return;
+    if (e.target.tagName === 'INPUT' && e.code !== 'Escape') return;
     if (e.target.tagName === 'SELECT' && e.code !== 'Escape' && e.code !== 'KeyM') return;
     if (e.target.tagName === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space')) return;
     if (!I.keys[e.code]) I.pressed[e.code] = true;
